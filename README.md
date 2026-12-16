@@ -3,6 +3,7 @@
 ## Features
 
 - [Roles & permissions (RBAC)](docs/rbac.md) — role and permission CRUD, user role assignment, and a seeded super-user.
+- [API authentication](docs/api-auth.md) — bearer-token register, login, logout, and current-user endpoints for the mobile app.
 
 ## About Laravel
 
