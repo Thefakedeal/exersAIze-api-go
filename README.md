@@ -1,9 +1,12 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## Features
+
+- [Roles & permissions (RBAC)](docs/rbac.md) — role and permission CRUD, user role assignment, and a seeded super-user.
+
 ## About Laravel
 
 Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
-
 - [Simple, fast routing engine](https://laravel.com/go/docs/routing).
 - Expressive [request validation](https://laravel.com/go/docs/validation).
 - Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.

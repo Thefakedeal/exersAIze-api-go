@@ -3,15 +3,57 @@ package routes
 import (
 	"net/http"
 
+	permission "github.com/spatie/laravel-permission-go"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/welcome"
+	"app/access"
+	"app/handlers/dashboard"
+	"app/handlers/home"
+	"app/handlers/permissions"
+	"app/handlers/roles"
+	"app/handlers/sessions"
+	"app/handlers/users"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Get("/", home.Show)
+
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store)
+	})
+
+	route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(access.ShareAbilities)).Group(func(route *routing.Router) {
+		route.Get("/dashboard", dashboard.Show).Name("dashboard")
+		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		rolesGate := access.Gate()
+		roleRoutes := route.Prefix("/dashboard/roles")
+		roleRoutes.Get("", roles.Index).Name("roles.index").Middleware(rolesGate.Permissions(permission.Name(access.RolesView)))
+		roleRoutes.Get("/create", roles.Create).Name("roles.create").Middleware(rolesGate.Permissions(permission.Name(access.RolesCreate)))
+		roleRoutes.Post("", roles.Store).Name("roles.store").Middleware(rolesGate.Permissions(permission.Name(access.RolesCreate)))
+		roleRoutes.Get("/{role}/edit", roles.Edit).Name("roles.edit").Middleware(rolesGate.Permissions(permission.Name(access.RolesUpdate)))
+		roleRoutes.Put("/{role}", roles.Update).Name("roles.update").Middleware(rolesGate.Permissions(permission.Name(access.RolesUpdate)))
+		roleRoutes.Delete("/{role}", roles.Destroy).Name("roles.destroy").Middleware(rolesGate.Permissions(permission.Name(access.RolesDelete)))
+
+		permissionsGate := access.Gate()
+		permissionRoutes := route.Prefix("/dashboard/permissions")
+		permissionRoutes.Get("", permissions.Index).Name("permissions.index").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsView)))
+		permissionRoutes.Get("/create", permissions.Create).Name("permissions.create").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsCreate)))
+		permissionRoutes.Post("", permissions.Store).Name("permissions.store").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsCreate)))
+		permissionRoutes.Get("/{permission}/edit", permissions.Edit).Name("permissions.edit").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsUpdate)))
+		permissionRoutes.Put("/{permission}", permissions.Update).Name("permissions.update").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsUpdate)))
+		permissionRoutes.Delete("/{permission}", permissions.Destroy).Name("permissions.destroy").Middleware(permissionsGate.Permissions(permission.Name(access.PermissionsDelete)))
+
+		usersGate := access.Gate()
+		userRoutes := route.Prefix("/dashboard/users")
+		userRoutes.Get("", users.Index).Name("users.index").Middleware(usersGate.Permissions(permission.Name(access.UsersView)))
+		userRoutes.Get("/{user}/edit", users.Edit).Name("users.edit").Middleware(usersGate.Permissions(permission.Name(access.UsersUpdate)))
+		userRoutes.Put("/{user}", users.Update).Name("users.update").Middleware(usersGate.Permissions(permission.Name(access.UsersUpdate)))
+	})
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
