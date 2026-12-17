@@ -32,3 +32,17 @@ export interface UserSummary {
     super_admin: boolean;
     locked_roles: boolean;
 }
+
+export type EquipmentCategory = 'free_weights' | 'machines' | 'accessories';
+
+export interface EquipmentSummary {
+    id: number;
+    name: string;
+    category: EquipmentCategory;
+    description: string | null;
+    updated_at: string;
+}
+
+export interface EquipmentPageProps extends SharedPageProps {
+    equipment: EquipmentSummary[];
+}

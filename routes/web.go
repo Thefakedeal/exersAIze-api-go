@@ -11,6 +11,7 @@ import (
 
 	"app/access"
 	"app/handlers/dashboard"
+	"app/handlers/equipment"
 	"app/handlers/home"
 	"app/handlers/permissions"
 	"app/handlers/roles"
@@ -53,6 +54,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		userRoutes.Get("", users.Index).Name("users.index").Middleware(usersGate.Permissions(permission.Name(access.UsersView)))
 		userRoutes.Get("/{user}/edit", users.Edit).Name("users.edit").Middleware(usersGate.Permissions(permission.Name(access.UsersUpdate)))
 		userRoutes.Put("/{user}", users.Update).Name("users.update").Middleware(usersGate.Permissions(permission.Name(access.UsersUpdate)))
+
+		equipmentGate := access.Gate()
+		equipmentRoutes := route.Prefix("/dashboard/equipment")
+		equipmentRoutes.Get("", equipment.Index).Name("equipment.index").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentView)))
+		equipmentRoutes.Get("/create", equipment.Create).Name("equipment.create").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentCreate)))
+		equipmentRoutes.Post("", equipment.Store).Name("equipment.store").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentCreate)))
+		equipmentRoutes.Get("/{equipment}/edit", equipment.Edit).Name("equipment.edit").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentUpdate)))
+		equipmentRoutes.Put("/{equipment}", equipment.Update).Name("equipment.update").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentUpdate)))
+		equipmentRoutes.Delete("/{equipment}", equipment.Destroy).Name("equipment.destroy").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentDelete)))
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

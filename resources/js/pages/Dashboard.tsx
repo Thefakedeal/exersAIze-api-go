@@ -50,6 +50,20 @@ export default function Dashboard({ appName, user, can }: SharedPageProps) {
                         </div>
                     </section>
                 )}
+
+                {can['equipment.view'] && (
+                    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                        <h2 className="text-sm font-medium text-gray-500 dark:text-neutral-400">Equipment</h2>
+                        <div className="mt-3 flex flex-col items-start gap-2">
+                            <Link
+                                href="/dashboard/equipment"
+                                className="text-sm font-medium text-red-600 hover:underline dark:text-red-400"
+                            >
+                                Manage equipment
+                            </Link>
+                        </div>
+                    </section>
+                )}
             </div>
         </DashboardLayout>
     );

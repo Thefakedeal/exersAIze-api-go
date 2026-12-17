@@ -28,6 +28,10 @@ const (
 	PermissionsDelete = "permissions.delete"
 	UsersView         = "users.view"
 	UsersUpdate       = "users.update"
+	EquipmentView     = "equipment.view"
+	EquipmentCreate   = "equipment.create"
+	EquipmentUpdate   = "equipment.update"
+	EquipmentDelete   = "equipment.delete"
 )
 
 func Catalog() []string {
@@ -35,6 +39,7 @@ func Catalog() []string {
 		RolesView, RolesCreate, RolesUpdate, RolesDelete,
 		PermissionsView, PermissionsCreate, PermissionsUpdate, PermissionsDelete,
 		UsersView, UsersUpdate,
+		EquipmentView, EquipmentCreate, EquipmentUpdate, EquipmentDelete,
 	}
 }
 

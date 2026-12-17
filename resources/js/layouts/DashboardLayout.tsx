@@ -53,6 +53,14 @@ export default function DashboardLayout({ appName, user, can, children }: Props)
                                     Users
                                 </Link>
                             )}
+                            {can['equipment.view'] && (
+                                <Link
+                                    href="/dashboard/equipment"
+                                    className="rounded-lg px-3 py-2 font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                                >
+                                    Equipment
+                                </Link>
+                            )}
                         </nav>
                     </div>
 

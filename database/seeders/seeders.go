@@ -18,11 +18,16 @@ import (
 
 var All = []laravel.Seeder{
 	{Name: "access", Run: seedAccess, WithoutEvents: true},
+	{Name: "equipment", Run: seedEquipment, WithoutEvents: true},
 	{Name: "database", Run: database, WithoutEvents: true},
 }
 
 func database(ctx context.Context) error {
 	if err := laravel.CallSeeder(ctx, "access"); err != nil {
+		return err
+	}
+
+	if err := laravel.CallSeeder(ctx, "equipment"); err != nil {
 		return err
 	}
 

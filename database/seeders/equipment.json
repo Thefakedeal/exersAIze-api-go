@@ -1,0 +1,442 @@
+[
+    {
+        "name": "Olympic Barbell",
+        "category": "free_weights",
+        "description": "Standard 7-foot barbell used for squats, deadlifts, bench presses, and overhead presses."
+    },
+    {
+        "name": "EZ Curl Bar",
+        "category": "free_weights",
+        "description": "Angled bar designed for comfortable wrist positioning during curls and triceps extensions."
+    },
+    {
+        "name": "Trap Bar",
+        "category": "free_weights",
+        "description": "Hexagonal bar used for deadlifts, shrugs, and other strength exercises."
+    },
+    {
+        "name": "Dumbbells",
+        "category": "free_weights",
+        "description": "Handheld weights available in different increments for unilateral and bilateral exercises."
+    },
+    {
+        "name": "Adjustable Dumbbells",
+        "category": "free_weights",
+        "description": "Dumbbells with adjustable weight settings that allow users to change resistance."
+    },
+    {
+        "name": "Kettlebells",
+        "category": "free_weights",
+        "description": "Weighted implements with handles used for swings, squats, presses, and functional exercises."
+    },
+    {
+        "name": "Weight Plates",
+        "category": "free_weights",
+        "description": "Circular weights used with barbells and compatible resistance machines."
+    },
+    {
+        "name": "Bumper Plates",
+        "category": "free_weights",
+        "description": "Rubber-coated Olympic weight plates designed for weightlifting and controlled dropping."
+    },
+    {
+        "name": "Medicine Ball",
+        "category": "free_weights",
+        "description": "Weighted ball used for rotational exercises, throws, and functional training."
+    },
+    {
+        "name": "Slam Ball",
+        "category": "free_weights",
+        "description": "Durable weighted ball designed for explosive throwing and slamming exercises."
+    },
+    {
+        "name": "Wall Ball",
+        "category": "free_weights",
+        "description": "Soft weighted ball used for wall throws, squats, and conditioning exercises."
+    },
+    {
+        "name": "Smith Machine",
+        "category": "machines",
+        "description": "Guided barbell machine with a fixed track used for squats, presses, and other resistance exercises."
+    },
+    {
+        "name": "Cable Crossover Machine",
+        "category": "machines",
+        "description": "Dual adjustable pulley station used for chest flyes, cable crossovers, and various resistance exercises."
+    },
+    {
+        "name": "Functional Trainer",
+        "category": "machines",
+        "description": "Dual adjustable pulley machine that supports resistance exercises through multiple angles."
+    },
+    {
+        "name": "Lat Pulldown Machine",
+        "category": "machines",
+        "description": "Cable-based machine with an overhead pulley used for vertical pulling exercises."
+    },
+    {
+        "name": "Seated Cable Row Machine",
+        "category": "machines",
+        "description": "Seated cable resistance machine used for horizontal pulling exercises."
+    },
+    {
+        "name": "Chest Press Machine",
+        "category": "machines",
+        "description": "Seated resistance machine with forward-moving handles used to train the chest and triceps."
+    },
+    {
+        "name": "Incline Chest Press Machine",
+        "category": "machines",
+        "description": "Angled pressing machine designed to emphasize the upper chest."
+    },
+    {
+        "name": "Pec Deck Machine",
+        "category": "machines",
+        "description": "Machine with pivoting arms used for chest fly movements."
+    },
+    {
+        "name": "Rear Delt Fly Machine",
+        "category": "machines",
+        "description": "Machine used for reverse fly movements targeting the rear deltoids and upper back."
+    },
+    {
+        "name": "Shoulder Press Machine",
+        "category": "machines",
+        "description": "Seated resistance machine used for overhead pressing exercises."
+    },
+    {
+        "name": "Lateral Raise Machine",
+        "category": "machines",
+        "description": "Resistance machine designed to train the lateral deltoids."
+    },
+    {
+        "name": "Assisted Pull-Up Machine",
+        "category": "machines",
+        "description": "Counterweighted machine that reduces effective body weight during pull-ups."
+    },
+    {
+        "name": "Assisted Dip Machine",
+        "category": "machines",
+        "description": "Counterweighted machine that assists users during bodyweight dips."
+    },
+    {
+        "name": "Biceps Curl Machine",
+        "category": "machines",
+        "description": "Seated resistance machine designed to isolate the biceps."
+    },
+    {
+        "name": "Triceps Extension Machine",
+        "category": "machines",
+        "description": "Resistance machine designed to train the triceps through elbow extension."
+    },
+    {
+        "name": "Triceps Dip Machine",
+        "category": "machines",
+        "description": "Seated machine with handles that move downward to train the triceps."
+    },
+    {
+        "name": "Leg Press Machine",
+        "category": "machines",
+        "description": "Machine with a weighted platform used to train the quadriceps, glutes, and hamstrings."
+    },
+    {
+        "name": "Hack Squat Machine",
+        "category": "machines",
+        "description": "Guided squat machine with back and shoulder support."
+    },
+    {
+        "name": "Pendulum Squat Machine",
+        "category": "machines",
+        "description": "Lever-based squat machine with a curved movement path."
+    },
+    {
+        "name": "Leg Extension Machine",
+        "category": "machines",
+        "description": "Seated machine designed to isolate the quadriceps through knee extension."
+    },
+    {
+        "name": "Seated Leg Curl Machine",
+        "category": "machines",
+        "description": "Seated resistance machine used to train the hamstrings."
+    },
+    {
+        "name": "Lying Leg Curl Machine",
+        "category": "machines",
+        "description": "Prone resistance machine used for hamstring curls."
+    },
+    {
+        "name": "Standing Leg Curl Machine",
+        "category": "machines",
+        "description": "Single-leg resistance machine used for standing hamstring curls."
+    },
+    {
+        "name": "Hip Abductor Machine",
+        "category": "machines",
+        "description": "Seated machine that moves the legs outward to train hip abductors."
+    },
+    {
+        "name": "Hip Adductor Machine",
+        "category": "machines",
+        "description": "Seated machine that moves the legs inward to train hip adductors."
+    },
+    {
+        "name": "Glute Drive Machine",
+        "category": "machines",
+        "description": "Resistance machine designed for loaded hip thrust exercises."
+    },
+    {
+        "name": "Glute Kickback Machine",
+        "category": "machines",
+        "description": "Machine that provides resistance during hip extension movements."
+    },
+    {
+        "name": "Standing Calf Raise Machine",
+        "category": "machines",
+        "description": "Machine with shoulder pads and a raised platform used for standing calf raises."
+    },
+    {
+        "name": "Seated Calf Raise Machine",
+        "category": "machines",
+        "description": "Machine with padded knee supports used for seated calf raises."
+    },
+    {
+        "name": "Back Extension Bench",
+        "category": "machines",
+        "description": "Angled support station used for back extensions targeting the lower back, glutes, and hamstrings."
+    },
+    {
+        "name": "Roman Chair",
+        "category": "machines",
+        "description": "Exercise station with padded hip support used for back extensions and related movements."
+    },
+    {
+        "name": "GHD Machine",
+        "category": "machines",
+        "description": "Glute-ham developer used for glute-ham raises, back extensions, and sit-ups."
+    },
+    {
+        "name": "Ab Crunch Machine",
+        "category": "machines",
+        "description": "Resistance machine used for weighted abdominal crunches."
+    },
+    {
+        "name": "Captain's Chair",
+        "category": "machines",
+        "description": "Vertical knee raise station with forearm and back supports."
+    },
+    {
+        "name": "Pull-Up Bar",
+        "category": "machines",
+        "description": "Fixed horizontal bar used for pull-ups, chin-ups, and hanging exercises."
+    },
+    {
+        "name": "Dip Station",
+        "category": "machines",
+        "description": "Parallel bars used for dips and other bodyweight exercises."
+    },
+    {
+        "name": "Treadmill",
+        "category": "machines",
+        "description": "Motorized running and walking machine with adjustable speed and incline."
+    },
+    {
+        "name": "Elliptical Trainer",
+        "category": "machines",
+        "description": "Low-impact cardio machine that simulates running or walking."
+    },
+    {
+        "name": "Stationary Bike",
+        "category": "machines",
+        "description": "Indoor cycling machine used for cardiovascular training."
+    },
+    {
+        "name": "Upright Exercise Bike",
+        "category": "machines",
+        "description": "Stationary bicycle with an upright riding position."
+    },
+    {
+        "name": "Recumbent Bike",
+        "category": "machines",
+        "description": "Stationary bicycle with a reclined seat and back support."
+    },
+    {
+        "name": "Spin Bike",
+        "category": "machines",
+        "description": "Indoor cycling bike designed for high-intensity cycling sessions."
+    },
+    {
+        "name": "Air Bike",
+        "category": "machines",
+        "description": "Fan-resistance bike with moving handles for full-body cardiovascular training."
+    },
+    {
+        "name": "Rowing Machine",
+        "category": "machines",
+        "description": "Cardio machine that simulates rowing movements."
+    },
+    {
+        "name": "Stair Climber",
+        "category": "machines",
+        "description": "Cardio machine with continuously moving steps."
+    },
+    {
+        "name": "Stepper",
+        "category": "machines",
+        "description": "Compact cardio machine with alternating foot pedals."
+    },
+    {
+        "name": "Ski Erg",
+        "category": "machines",
+        "description": "Vertical cardio machine that simulates Nordic skiing."
+    },
+    {
+        "name": "Resistance Bands",
+        "category": "accessories",
+        "description": "Elastic bands available in different resistance levels for strength training and mobility."
+    },
+    {
+        "name": "Mini Resistance Bands",
+        "category": "accessories",
+        "description": "Small looped bands used for glute activation, hip exercises, and mobility."
+    },
+    {
+        "name": "Battle Ropes",
+        "category": "accessories",
+        "description": "Heavy anchored ropes used for waves, slams, and conditioning exercises."
+    },
+    {
+        "name": "Suspension Trainer",
+        "category": "accessories",
+        "description": "Adjustable suspension straps with handles and foot cradles for bodyweight exercises."
+    },
+    {
+        "name": "Plyometric Box",
+        "category": "accessories",
+        "description": "Elevated platform used for box jumps, step-ups, and explosive exercises."
+    },
+    {
+        "name": "Step Platform",
+        "category": "accessories",
+        "description": "Adjustable platform used for aerobic training and step-up exercises."
+    },
+    {
+        "name": "Ab Wheel",
+        "category": "accessories",
+        "description": "Small wheel with handles used for abdominal rollout exercises."
+    },
+    {
+        "name": "Stability Ball",
+        "category": "accessories",
+        "description": "Large inflatable ball used for core training and stability exercises."
+    },
+    {
+        "name": "BOSU Ball",
+        "category": "accessories",
+        "description": "Half-dome balance trainer used for stability and functional exercises."
+    },
+    {
+        "name": "Foam Roller",
+        "category": "accessories",
+        "description": "Cylindrical foam tool used for self-massage and mobility work."
+    },
+    {
+        "name": "Yoga Mat",
+        "category": "accessories",
+        "description": "Padded floor mat used for stretching, yoga, and floor exercises."
+    },
+    {
+        "name": "Straight Cable Bar",
+        "category": "accessories",
+        "description": "Straight attachment used for cable curls, pushdowns, and rows."
+    },
+    {
+        "name": "EZ Cable Bar",
+        "category": "accessories",
+        "description": "Angled cable attachment designed for comfortable hand positioning."
+    },
+    {
+        "name": "Rope Cable Attachment",
+        "category": "accessories",
+        "description": "Flexible rope attachment used for triceps pushdowns, face pulls, and curls."
+    },
+    {
+        "name": "D-Handle",
+        "category": "accessories",
+        "description": "Single-hand cable attachment used for unilateral cable exercises."
+    },
+    {
+        "name": "V-Bar Attachment",
+        "category": "accessories",
+        "description": "Close-grip attachment used for cable rows and triceps pushdowns."
+    },
+    {
+        "name": "Lat Pulldown Bar",
+        "category": "accessories",
+        "description": "Long bar attachment used for different lat pulldown variations."
+    },
+    {
+        "name": "Ankle Strap",
+        "category": "accessories",
+        "description": "Padded strap attached to a cable machine for kickbacks and hip exercises."
+    },
+    {
+        "name": "Abdominal Cable Strap",
+        "category": "accessories",
+        "description": "Padded attachment used for weighted cable crunches."
+    },
+    {
+        "name": "Landmine Attachment",
+        "category": "accessories",
+        "description": "Pivoting barbell holder used for rotational and angled exercises."
+    },
+    {
+        "name": "Dip Belt",
+        "category": "accessories",
+        "description": "Weighted belt with a chain or strap for attaching plates during dips and pull-ups."
+    },
+    {
+        "name": "Weightlifting Belt",
+        "category": "accessories",
+        "description": "Support belt worn around the torso during heavy lifting."
+    },
+    {
+        "name": "Lifting Straps",
+        "category": "accessories",
+        "description": "Wrist straps used to improve grip assistance during pulling exercises."
+    },
+    {
+        "name": "Wrist Wraps",
+        "category": "accessories",
+        "description": "Supportive wraps worn around the wrists during pressing exercises."
+    },
+    {
+        "name": "Chalk",
+        "category": "accessories",
+        "description": "Grip-enhancing powder or liquid used to reduce moisture on the hands."
+    },
+    {
+        "name": "Gym Rings",
+        "category": "accessories",
+        "description": "Suspended rings used for bodyweight exercises such as rows, dips, and push-ups."
+    },
+    {
+        "name": "Farmer's Walk Handles",
+        "category": "accessories",
+        "description": "Specialized handles used for loaded carries and grip-strength training."
+    },
+    {
+        "name": "Sled",
+        "category": "accessories",
+        "description": "Weighted training sled pushed or pulled across a suitable surface."
+    },
+    {
+        "name": "Turf Training Area",
+        "category": "accessories",
+        "description": "Dedicated training surface used for sled pushes, loaded carries, and conditioning."
+    },
+    {
+        "name": "Neck Harness",
+        "category": "accessories",
+        "description": "Harness worn around the head with a resistance attachment for neck strengthening."
+    }
+]

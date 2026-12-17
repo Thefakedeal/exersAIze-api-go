@@ -8,10 +8,13 @@ import (
 	"go.laravel.com/web"
 
 	apiauth "app/handlers/auth"
+	"app/handlers/equipmentapi"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
+
+	route.Get("/equipment", equipmentapi.Index)
 
 	route.Post("/register", apiauth.Register)
 	route.Post("/login", apiauth.Login)
