@@ -11,4 +11,6 @@ var All = []db.Migration{
 	{Name: "0001_01_01_000005_add_category_to_machines_table", Run: addCategoryToMachinesTable},
 	{Name: "0001_01_01_000006_rename_machines_table_to_equipment", Run: renameMachinesTableToEquipment},
 	{Name: "0001_01_01_000007_rename_machines_permissions", Run: renameMachinesPermissions},
+	{Name: "0001_01_01_000008_create_exercises_table", Run: createExercisesTable},
+	{Name: "0001_01_01_000009_create_equipment_exercise_table", Run: createEquipmentExerciseTable},
 }

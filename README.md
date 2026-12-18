@@ -4,6 +4,7 @@
 
 - [Roles & permissions (RBAC)](docs/rbac.md) — role and permission CRUD, user role assignment, and a seeded super-user.
 - [API authentication](docs/api-auth.md) — bearer-token register, login, logout, and current-user endpoints for the mobile app.
+- [Equipment catalog](docs/equipment.md) — permission-gated equipment CRUD with categories, a JSON-seeded catalog, and a public read-only API.
 
 ## About Laravel
 

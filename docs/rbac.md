@@ -36,8 +36,12 @@ All permission names live as constants in `access/access.go`.
 | `PermissionsDelete` | `permissions.delete` | DELETE |
 | `UsersView` | `users.view` | GET `/dashboard/users` |
 | `UsersUpdate` | `users.update` | GET edit, PUT update (assign roles) |
+| `EquipmentView` | `equipment.view` | GET `/dashboard/equipment` |
+| `EquipmentCreate` | `equipment.create` | GET create, POST store |
+| `EquipmentUpdate` | `equipment.update` | GET edit, PUT update |
+| `EquipmentDelete` | `equipment.delete` | DELETE |
 
-The seeders create all ten. `access.Catalog()` is the single source of truth — the seeder, the `can` map, and the UI abilities all read from it.
+The seeders create all fourteen. `access.Catalog()` is the single source of truth — the seeder, the `can` map, and the UI abilities all read from it. See [Equipment](equipment.md) for the equipment module.
 
 ## Super-admin
 
@@ -113,11 +117,11 @@ Guests are redirected to login by `auth.Authenticate`; authenticated users witho
 
 `database/seeders/access.go` seeds the catalog and the super-admin role idempotently (`FindOrCreate…` + `SyncRolePermissions`). It syncs **all** current `web` permissions to the role — not just the catalog — so permissions created later at runtime are granted on the next seed run. The hook covers them in the meantime.
 
-`database/seeders/seeders.go` runs `access` before `database`; the `database` seeder calls the access seeder (so `db:seed database` works standalone) and assigns `super-admin` to the `SEED_USER_*` account. `AssignRole` is idempotent.
+`database/seeders/seeders.go` runs `access` and `equipment` before `database`; the `database` seeder calls both (so `db:seed database` works standalone) and assigns `super-admin` to the `SEED_USER_*` account. `AssignRole` is idempotent.
 
 ## Frontend
 
-- `resources/js/layouts/DashboardLayout.tsx` — shared header: gated nav links (Dashboard / Roles / Permissions / Users), sign-out, and the flash toast (`usePage().flash.toast`).
+- `resources/js/layouts/DashboardLayout.tsx` — shared header: gated nav links (Dashboard / Roles / Permissions / Users / Equipment), sign-out, and the flash toast (`usePage().flash.toast`).
 - `resources/js/types/index.ts` — `SharedPageProps` includes `can: Record<string, boolean>`. Access dotted keys with bracket notation: `can['roles.view']`.
 - `resources/js/components/` — `ConfirmDeleteButton` (confirm + `router.delete`), `PermissionChecklist` and `RoleChecklist` (checkbox lists), `RoleForm` (`useForm` with `name` and `permission_ids`).
 - Pages under `resources/js/pages/{Roles,Permissions,Users}/` — each page declares the shared props plus its own data.

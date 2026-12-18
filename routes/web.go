@@ -12,6 +12,7 @@ import (
 	"app/access"
 	"app/handlers/dashboard"
 	"app/handlers/equipment"
+	"app/handlers/exercises"
 	"app/handlers/home"
 	"app/handlers/permissions"
 	"app/handlers/roles"
@@ -63,6 +64,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 		equipmentRoutes.Get("/{equipment}/edit", equipment.Edit).Name("equipment.edit").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentUpdate)))
 		equipmentRoutes.Put("/{equipment}", equipment.Update).Name("equipment.update").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentUpdate)))
 		equipmentRoutes.Delete("/{equipment}", equipment.Destroy).Name("equipment.destroy").Middleware(equipmentGate.Permissions(permission.Name(access.EquipmentDelete)))
+
+		exerciseGate := access.Gate()
+		exerciseRoutes := route.Prefix("/dashboard/exercises")
+		exerciseRoutes.Get("", exercises.Index).Name("exercises.index").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesView)))
+		exerciseRoutes.Get("/create", exercises.Create).Name("exercises.create").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesCreate)))
+		exerciseRoutes.Post("", exercises.Store).Name("exercises.store").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesCreate)))
+		exerciseRoutes.Get("/{exercise}", exercises.Show).Name("exercises.show").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesView)))
+		exerciseRoutes.Get("/{exercise}/edit", exercises.Edit).Name("exercises.edit").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesUpdate)))
+		exerciseRoutes.Put("/{exercise}", exercises.Update).Name("exercises.update").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesUpdate)))
+		exerciseRoutes.Delete("/{exercise}", exercises.Destroy).Name("exercises.destroy").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesDelete)))
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

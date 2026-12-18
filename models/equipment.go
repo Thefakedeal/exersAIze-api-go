@@ -7,6 +7,7 @@ type Equipment struct {
 	Name        string            `json:"name"`
 	Category    EquipmentCategory `json:"category" db:",default"`
 	Description *string           `json:"description"`
+	Exercises   []Exercise        `json:"exercises,omitzero" model:"belongs_to_many"`
 	CreatedAt   time.Time         `json:"created_at"`
 	UpdatedAt   time.Time         `json:"updated_at"`
 }

@@ -9,12 +9,16 @@ import (
 
 	apiauth "app/handlers/auth"
 	"app/handlers/equipmentapi"
+	"app/handlers/exercisesapi"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 
 	route.Get("/equipment", equipmentapi.Index)
+
+	route.Get("/exercises", exercisesapi.Index)
+	route.Get("/exercises/{exercise}", exercisesapi.Show)
 
 	route.Post("/register", apiauth.Register)
 	route.Post("/login", apiauth.Login)
