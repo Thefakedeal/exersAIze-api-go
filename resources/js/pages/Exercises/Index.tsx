@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import ConfirmDeleteButton from '@/components/ConfirmDeleteButton';
 import DashboardLayout from '@/layouts/DashboardLayout';
@@ -12,13 +12,34 @@ export default function ExercisesIndex({ appName, user, can, exercises, filters,
     const [type, setType] = useState(filters.type);
     const [difficulty, setDifficulty] = useState(filters.difficulty);
 
+    // The filters this page last asked the server for, so a response can be told
+    // apart from filters that arrive from outside (pagination, back/forward).
+    const requested = useRef(filters);
+
     useEffect(() => {
+        const current = requested.current;
+        if (
+            filters.search === current.search &&
+            filters.type === current.type &&
+            filters.difficulty === current.difficulty
+        ) {
+            return;
+        }
+
+        requested.current = filters;
         setSearch(filters.search);
         setType(filters.type);
         setDifficulty(filters.difficulty);
     }, [filters]);
 
+    const changed = (next: ExerciseFilters) =>
+        next.search !== requested.current.search ||
+        next.type !== requested.current.type ||
+        next.difficulty !== requested.current.difficulty;
+
     const apply = (next: ExerciseFilters) => {
+        requested.current = next;
+
         const params: Record<string, string> = {};
         for (const [key, value] of Object.entries(next)) {
             if (value !== '') {
@@ -29,9 +50,35 @@ export default function ExercisesIndex({ appName, user, can, exercises, filters,
         router.get('/dashboard/exercises', params, { preserveState: true, preserveScroll: true });
     };
 
+    // Query as the filters change: immediately for the selects, and once typing
+    // settles for the search box.
+    useEffect(() => {
+        const next = { search, type, difficulty };
+        if (!changed(next)) {
+            return;
+        }
+
+        const timer = setTimeout(() => apply(next), 300);
+        return () => clearTimeout(timer);
+    }, [search, type, difficulty]);
+
+    const changeType = (value: string) => {
+        setType(value);
+        apply({ search, type: value, difficulty });
+    };
+
+    const changeDifficulty = (value: string) => {
+        setDifficulty(value);
+        apply({ search, type, difficulty: value });
+    };
+
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        apply({ search, type, difficulty });
+
+        const next = { search, type, difficulty };
+        if (changed(next)) {
+            apply(next);
+        }
     };
 
     return (
@@ -75,7 +122,7 @@ export default function ExercisesIndex({ appName, user, can, exercises, filters,
                     <select
                         id="type"
                         value={type}
-                        onChange={(event) => setType(event.target.value)}
+                        onChange={(event) => changeType(event.target.value)}
                         className="w-44 rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:border-neutral-700 dark:bg-neutral-950"
                     >
                         <option value="">All types</option>
@@ -94,7 +141,7 @@ export default function ExercisesIndex({ appName, user, can, exercises, filters,
                     <select
                         id="difficulty"
                         value={difficulty}
-                        onChange={(event) => setDifficulty(event.target.value)}
+                        onChange={(event) => changeDifficulty(event.target.value)}
                         className="w-44 rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:border-neutral-700 dark:bg-neutral-950"
                     >
                         <option value="">All difficulties</option>
@@ -105,13 +152,6 @@ export default function ExercisesIndex({ appName, user, can, exercises, filters,
                         ))}
                     </select>
                 </div>
-
-                <button
-                    type="submit"
-                    className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium transition hover:bg-gray-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800"
-                >
-                    Filter
-                </button>
             </form>
 
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
