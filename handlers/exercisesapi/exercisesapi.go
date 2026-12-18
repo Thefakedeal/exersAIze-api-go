@@ -8,7 +8,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	exercises, err := model.Query[models.Exercise]().With("equipment").OrderBy("name").Get(r)
+	exercises, err := model.Query[models.Exercise]().WhereNull("user_id").With("equipment").OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -24,7 +24,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	exercise, err := model.Query[models.Exercise]().With("equipment").FromRoute(r, "exercise")
+	exercise, err := model.Query[models.Exercise]().WhereNull("user_id").With("equipment").FromRoute(r, "exercise")
 	if err != nil {
 		return web.Fail(err)
 	}

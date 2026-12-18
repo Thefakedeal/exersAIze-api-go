@@ -213,6 +213,40 @@ func TestUsersCanDestroyExercises(t *testing.T) {
 	client.ActingAs(&manager).Delete(exercisePath(exercise.ID)).AssertNotFound()
 }
 
+func TestDashboardExercisePagesHideCustomExercises(t *testing.T) {
+	client := tests.New(t)
+	client.Seed("access")
+
+	admin := client.Create(factories.User)
+	if err := permission.AssignRole(client.Context(), &admin, permission.Name(access.SuperAdminRole)); err != nil {
+		t.Fatal(err)
+	}
+
+	owner := client.Create(factories.User)
+	custom := client.Create(factories.Exercise.State(factories.Custom(&owner)), func(exercise *models.Exercise) {
+		exercise.Name = "My Custom Plank"
+	})
+	client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.Name = "System Plank"
+	})
+
+	index := client.ActingAs(&admin).Get("/dashboard/exercises").AssertOK().AssertInertia("Exercises/Index")
+	if names := exerciseNames(index.Prop[exerciseIndexProps]("exercises")); !equalStrings(names, []string{"System Plank"}) {
+		t.Fatalf("index rows %v, want only the system exercise", names)
+	}
+
+	client.ActingAs(&admin).Get(exercisePath(custom.ID)).AssertNotFound()
+	client.ActingAs(&admin).Get(exerciseEditPath(custom.ID)).AssertNotFound()
+	client.ActingAs(&admin).From(exerciseEditPath(custom.ID)).
+		Put(exercisePath(custom.ID), exerciseValues("Renamed")).
+		AssertNotFound()
+	client.ActingAs(&admin).Delete(exercisePath(custom.ID)).AssertNotFound()
+
+	if found := findExerciseByID(t, client, custom.ID); found.Name != "My Custom Plank" {
+		t.Fatalf("name %q, want the custom exercise untouched", found.Name)
+	}
+}
+
 func TestExerciseValidationRejectsBadInput(t *testing.T) {
 	client := tests.New(t)
 	client.Seed("access")
@@ -377,11 +411,13 @@ func TestExerciseSeederSeedsTheCatalog(t *testing.T) {
 
 func TestExercisesReceiveUniqueVersionSevenUUIDs(t *testing.T) {
 	client := tests.New(t)
+	user := client.Create(factories.User)
 
 	first := client.Create(factories.Exercise)
 	second := client.Create(factories.Exercise)
+	custom := client.Create(factories.Exercise.State(factories.Custom(&user)))
 
-	for _, exercise := range []models.Exercise{first, second} {
+	for _, exercise := range []models.Exercise{first, second, custom} {
 		if exercise.ID == uuid.Nil() {
 			t.Fatal("a new exercise has a zero UUID")
 		}
@@ -392,6 +428,36 @@ func TestExercisesReceiveUniqueVersionSevenUUIDs(t *testing.T) {
 	if first.ID == second.ID {
 		t.Fatalf("both exercises share uuid %s", first.ID)
 	}
+}
+
+func TestExerciseOwnershipClassification(t *testing.T) {
+	client := tests.New(t)
+
+	system := client.Create(factories.Exercise)
+	if !system.IsSystem() || system.IsCustom() {
+		t.Fatalf("system exercise: IsSystem %v, IsCustom %v, want true, false", system.IsSystem(), system.IsCustom())
+	}
+
+	user := client.Create(factories.User)
+	custom := client.Create(factories.Exercise.State(factories.Custom(&user)))
+	if custom.IsSystem() || !custom.IsCustom() {
+		t.Fatalf("custom exercise: IsSystem %v, IsCustom %v, want false, true", custom.IsSystem(), custom.IsCustom())
+	}
+}
+
+func TestDeletingAUserCascadesToTheirCustomExercises(t *testing.T) {
+	client := tests.New(t)
+
+	user := client.Create(factories.User)
+	custom := client.Create(factories.Exercise.State(factories.Custom(&user)))
+	system := client.Create(factories.Exercise)
+
+	if err := model.Delete(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertModelMissing(&custom)
+	client.AssertModelExists(&system)
 }
 
 func TestExerciseDifficultyRoundTripsThroughTheDatabase(t *testing.T) {

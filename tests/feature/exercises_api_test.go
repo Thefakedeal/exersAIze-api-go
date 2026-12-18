@@ -89,6 +89,38 @@ func TestExerciseAPIShowsOneExercise(t *testing.T) {
 	client.GetJSON("/api/exercises/not-a-uuid").AssertNotFound()
 }
 
+func TestExerciseAPIShowsSystemExercisesOnly(t *testing.T) {
+	client := tests.New(t)
+
+	user := client.Create(factories.User)
+	system := client.Create(factories.Exercise, func(exercise *models.Exercise) { exercise.Name = "Plank" })
+	client.Create(factories.Exercise.State(factories.Custom(&user)), func(exercise *models.Exercise) {
+		exercise.Name = "My Plank"
+	})
+
+	body := client.GetJSON("/api/exercises").AssertOK().JSON[exerciseIndexResponse]()
+	if len(body.Data) != 1 || body.Data[0].UUID != system.ID {
+		t.Fatalf("listed %d exercises, want only the system row", len(body.Data))
+	}
+	if body.Data[0].IsCustom {
+		t.Fatal("the system exercise is marked custom")
+	}
+
+	client.GetJSON("/api/exercises/"+system.ID.String()).
+		AssertOK().
+		AssertJSONPath("data.is_custom", false)
+}
+
+func TestExerciseAPIReturnsNotFoundForACustomExercise(t *testing.T) {
+	client := tests.New(t)
+
+	user := client.Create(factories.User)
+	custom := client.Create(factories.Exercise.State(factories.Custom(&user)))
+
+	client.GetJSON("/api/exercises/" + custom.ID.String()).AssertNotFound()
+	client.AssertDatabaseCount("exercises", 1)
+}
+
 func TestExerciseAPIHasNoWriteRoutes(t *testing.T) {
 	client := tests.New(t)
 

@@ -10,7 +10,6 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
-	"uuid"
 
 	"app/models"
 )
@@ -25,19 +24,11 @@ type exerciseForm struct {
 	PrimaryMuscle    string   `json:"primary_muscle"`
 	SecondaryMuscles []string `json:"secondary_muscles"`
 	EquipmentIDs     []int64  `json:"equipment_ids"`
-	exercise         models.Exercise
 }
 
 func (f *exerciseForm) Rules() validation.Rules {
-	nameRules := []validation.Rule{rule.Required, rule.Max(255)}
-	if f.exercise.ID != uuid.Nil() {
-		nameRules = append(nameRules, rule.Unique("exercises", "name").Ignore(f.exercise.ID))
-	} else {
-		nameRules = append(nameRules, model.Unique[models.Exercise]())
-	}
-
 	return validation.For(f,
-		rule.Field(&f.Name, nameRules...),
+		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.Description, rule.Max(1000)),
 		rule.Field(&f.ExerciseType, rule.Required, rule.In(models.ExerciseTypes()...)),
 		rule.Field(&f.Category, rule.Required, rule.In(models.ExerciseCategories()...)),
@@ -47,6 +38,19 @@ func (f *exerciseForm) Rules() validation.Rules {
 		rule.Field(&f.SecondaryMuscles, rule.Max(16), rule.Each(rule.Distinct, rule.In(models.Muscles()...))),
 		rule.Field(&f.EquipmentIDs, rule.Max(50), rule.Each(rule.Distinct, model.Exists[models.Equipment]())),
 	)
+}
+
+// systemNameTaken reports whether a system exercise other than exercise already
+// holds name. The composite (user_id, name) index treats NULL owners as
+// distinct, so the dashboard is what keeps system names unique.
+func systemNameTaken(r *web.Request, name string, exercise *models.Exercise) (bool, error) {
+	return model.Query[models.Exercise]().
+		WhereNull("user_id").
+		Where("name", "=", name).
+		When(exercise != nil, func(q *model.Builder[models.Exercise]) *model.Builder[models.Exercise] {
+			return q.Where("id", "!=", exercise.ID)
+		}).
+		Exists(r)
 }
 
 type indexFilters struct {
@@ -75,6 +79,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	exercises, err := model.Query[models.Exercise]().
+		WhereNull("user_id").
 		When(filters.Search != "", func(q *model.Builder[models.Exercise]) *model.Builder[models.Exercise] {
 			return q.Where("name", "like", "%"+filters.Search+"%")
 		}).
@@ -117,6 +122,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	taken, err := systemNameTaken(r, form.Name, nil)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if taken {
+		return web.Invalid("name", "An exercise with that name already exists.")
+	}
+
 	exercise := models.Exercise{
 		Name:             form.Name,
 		Description:      form.Description,
@@ -149,7 +162,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	exercise, err := model.Query[models.Exercise]().With("equipment").FromRoute(r, "exercise")
+	exercise, err := model.Query[models.Exercise]().WhereNull("user_id").With("equipment").FromRoute(r, "exercise")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -165,7 +178,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Edit(r *web.Request) *web.Response {
-	exercise, err := model.Query[models.Exercise]().With("equipment").FromRoute(r, "exercise")
+	exercise, err := model.Query[models.Exercise]().WhereNull("user_id").With("equipment").FromRoute(r, "exercise")
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -180,14 +193,22 @@ func Edit(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	exercise, err := model.FromRoute[models.Exercise](r, "exercise")
+	exercise, err := model.Query[models.Exercise]().WhereNull("user_id").FromRoute(r, "exercise")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	form := exerciseForm{exercise: exercise}
-	if err := r.ValidateInto(&form); err != nil {
+	form, err := r.Validate[exerciseForm]()
+	if err != nil {
 		return web.Fail(err)
+	}
+
+	taken, err := systemNameTaken(r, form.Name, &exercise)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if taken {
+		return web.Invalid("name", "An exercise with that name already exists.")
 	}
 
 	exercise.Name = form.Name
@@ -220,7 +241,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	exercise, err := model.FromRoute[models.Exercise](r, "exercise")
+	exercise, err := model.Query[models.Exercise]().WhereNull("user_id").FromRoute(r, "exercise")
 	if err != nil {
 		return web.Fail(err)
 	}

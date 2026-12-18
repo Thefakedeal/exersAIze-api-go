@@ -95,6 +95,7 @@ export interface ExerciseEquipment {
 
 export interface ExerciseDetail {
     uuid: string;
+    is_custom: boolean;
     name: string;
     description: string | null;
     exercise_type: ExerciseType;

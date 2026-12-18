@@ -10,6 +10,7 @@ import (
 
 type Exercise struct {
 	ID               uuid.UUID          `json:"id"`
+	UserID           *int64             `json:"user_id"`
 	Name             string             `json:"name"`
 	Description      *string            `json:"description"`
 	ExerciseType     ExerciseType       `json:"exercise_type"`
@@ -19,9 +20,14 @@ type Exercise struct {
 	PrimaryMuscle    Muscle             `json:"primary_muscle"`
 	SecondaryMuscles *db.JSON[[]string] `json:"secondary_muscles"`
 	Equipment        []Equipment        `json:"equipment,omitzero" model:"belongs_to_many"`
+	User             *User              `json:"user,omitzero" model:"belongs_to"`
 	CreatedAt        time.Time          `json:"created_at"`
 	UpdatedAt        time.Time          `json:"updated_at"`
 }
+
+func (e Exercise) IsSystem() bool { return e.UserID == nil }
+
+func (e Exercise) IsCustom() bool { return e.UserID != nil }
 
 type ExerciseType string
 
@@ -132,6 +138,7 @@ type ExerciseEquipment struct {
 // UUID, and omits equipment when the relation was never eager loaded.
 type ExerciseResource struct {
 	UUID             uuid.UUID           `json:"uuid"`
+	IsCustom         bool                `json:"is_custom"`
 	Name             string              `json:"name"`
 	Description      *string             `json:"description"`
 	ExerciseType     ExerciseType        `json:"exercise_type"`
@@ -148,6 +155,7 @@ type ExerciseResource struct {
 func NewExerciseResource(exercise Exercise) ExerciseResource {
 	return ExerciseResource{
 		UUID:             exercise.ID,
+		IsCustom:         exercise.IsCustom(),
 		Name:             exercise.Name,
 		Description:      exercise.Description,
 		ExerciseType:     exercise.ExerciseType,

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	apiauth "app/handlers/auth"
+	"app/handlers/customexercises"
 	"app/handlers/equipmentapi"
 	"app/handlers/exercisesapi"
 )
@@ -26,6 +27,12 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Via(apiauth.Guard)).Group(func(route *routing.Router) {
 		route.Post("/logout", apiauth.Logout)
 		route.Get("/user", apiauth.CurrentUser)
+
+		route.Get("/custom-exercises", customexercises.Index).Name("api.custom-exercises.index")
+		route.Post("/custom-exercises", customexercises.Store).Name("api.custom-exercises.store")
+		route.Get("/custom-exercises/{exercise}", customexercises.Show).Name("api.custom-exercises.show")
+		route.Put("/custom-exercises/{exercise}", customexercises.Update).Name("api.custom-exercises.update")
+		route.Delete("/custom-exercises/{exercise}", customexercises.Destroy).Name("api.custom-exercises.destroy")
 	})
 }
 
