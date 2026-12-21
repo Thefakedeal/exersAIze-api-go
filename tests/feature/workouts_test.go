@@ -216,3 +216,109 @@ func TestDeletingAnExerciseCascadesItsJoinRows(t *testing.T) {
 
 	client.AssertDatabaseCount("workout_exercise", 0)
 }
+
+func TestWorkoutSeederCreatesSystemWorkouts(t *testing.T) {
+	client := tests.New(t)
+	client.Seed("workouts")
+
+	client.AssertDatabaseCount("workouts", 3)
+
+	workouts, err := model.Query[models.Workout]().OrderBy("name").Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, workout := range workouts {
+		if !workout.IsSystem() {
+			t.Fatalf("%q is not a system workout", workout.Name)
+		}
+	}
+
+	var fullBody models.Workout
+	for _, workout := range workouts {
+		if workout.Name == "Full Body" {
+			fullBody = workout
+		}
+	}
+	if fullBody.ID == uuid.Nil() {
+		t.Fatal("Full Body workout was not seeded")
+	}
+
+	exercises, err := model.Related[models.WorkoutExercise](&fullBody, "exercises").
+		OrderBy("workout_exercise.position").
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{"Bench Press", "Bodyweight Squat", "Plank"}
+	if len(exercises) != len(want) {
+		t.Fatalf("exercises %d, want %d", len(exercises), len(want))
+	}
+	for i := range want {
+		if exercises[i].Name != want[i] {
+			t.Fatalf("exercise %d is %q, want %q", i, exercises[i].Name, want[i])
+		}
+	}
+}
+
+// A custom exercise shadowing a catalog name keeps the exercises seeder from
+// creating the system row, so the workouts seeder has to create it itself.
+func TestWorkoutSeederCreatesMissingSystemExercises(t *testing.T) {
+	client := tests.New(t)
+
+	user := client.Create(factories.User)
+	client.Create(factories.Exercise.State(factories.Custom(&user)), func(exercise *models.Exercise) {
+		exercise.Name = "Plank"
+	})
+
+	client.Seed("exercises")
+	if _, err := model.Query[models.Exercise]().
+		Where("name", "=", "Plank").
+		WhereNull("user_id").
+		First(client.Context()); !db.IsNotFound(err) {
+		t.Fatalf("exercises seeder: system plank lookup error %v, want not found", err)
+	}
+
+	client.Seed("workouts")
+
+	plank, err := model.Query[models.Exercise]().
+		Where("name", "=", "Plank").
+		WhereNull("user_id").
+		First(client.Context())
+	if err != nil {
+		t.Fatalf("system plank: %v", err)
+	}
+	if !plank.IsSystem() {
+		t.Fatal("created plank is not a system exercise")
+	}
+	if plank.ExerciseType != models.ExerciseTypeBodyweight || plank.Category != models.ExerciseCategoryStrength ||
+		plank.Difficulty != models.DifficultyMedium || plank.PrimaryMuscle != models.MuscleChest {
+		t.Fatalf("defaults: type %q, category %q, difficulty %q, muscle %q",
+			plank.ExerciseType, plank.Category, plank.Difficulty, plank.PrimaryMuscle)
+	}
+	if len(plank.TrackOptions.V) != 1 || plank.TrackOptions.V[0] != string(models.TrackOptionReps) {
+		t.Fatalf("track options %v, want [reps]", plank.TrackOptions.V)
+	}
+
+	fullBody, err := model.Query[models.Workout]().
+		Where("name", "=", "Full Body").
+		WhereNull("user_id").
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	exercises, err := model.Related[models.WorkoutExercise](&fullBody, "exercises").
+		OrderBy("workout_exercise.position").
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, exercise := range exercises {
+		if !exercise.IsSystem() {
+			t.Fatalf("%q linked into a system workout is not a system exercise", exercise.Name)
+		}
+	}
+	if exercises[2].ID != plank.ID {
+		t.Fatalf("linked plank %s, want the created system row %s", exercises[2].ID, plank.ID)
+	}
+}

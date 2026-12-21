@@ -20,6 +20,7 @@ var All = []laravel.Seeder{
 	{Name: "access", Run: seedAccess, WithoutEvents: true},
 	{Name: "equipment", Run: seedEquipment, WithoutEvents: true},
 	{Name: "exercises", Run: seedExercises, WithoutEvents: true},
+	{Name: "workouts", Run: seedWorkouts, WithoutEvents: true},
 	{Name: "database", Run: database, WithoutEvents: true},
 }
 
@@ -33,6 +34,10 @@ func database(ctx context.Context) error {
 	}
 
 	if err := laravel.CallSeeder(ctx, "exercises"); err != nil {
+		return err
+	}
+
+	if err := laravel.CallSeeder(ctx, "workouts"); err != nil {
 		return err
 	}
 
