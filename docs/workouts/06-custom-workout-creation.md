@@ -56,20 +56,20 @@ Excluded:
 
 ```go
 type NewWorkout struct {
-	Name              string              `json:"name"`
-	Description       *string             `json:"description"`
-	Category          *string             `json:"category"`
-	Difficulty        string              `json:"difficulty"`
-	EstimatedDuration *int64              `json:"estimated_duration"`
-	Notes             *string             `json:"notes"`
-	Exercises         []NewWorkoutExercise `json:"exercises"`
+	Name              string                  `json:"name"`
+	Description       *string                 `json:"description"`
+	Category          *models.WorkoutCategory `json:"category"`
+	Difficulty        string                  `json:"difficulty"`
+	EstimatedDuration *int64                  `json:"estimated_duration"`
+	Notes             *string                 `json:"notes"`
+	Exercises         []NewWorkoutExercise    `json:"exercises"`
 }
 
 func (f *NewWorkout) fieldRules(nameRule validation.Rule) []validation.FieldRules {
 	return []validation.FieldRules{
 		rule.Field(&f.Name, rule.Required, rule.Max(255), nameRule),
 		rule.Field(&f.Description, rule.Max(1000)),
-		rule.Field(&f.Category, rule.Max(255)),
+		rule.Field(&f.Category, rule.In(models.WorkoutCategories()...)),
 		rule.Field(&f.Difficulty, rule.Required, rule.In(models.WorkoutDifficulties()...)),
 		rule.Field(&f.EstimatedDuration, rule.Min(0)),
 		rule.Field(&f.Notes, rule.Max(5000)),
@@ -271,7 +271,7 @@ Add the import `"app/handlers/customworkouts"`.
 
 - `201 Created` returns the created resource in `data`, with `is_custom: true`, `exercise_count`, ordered `exercises`, and `required_equipment`.
 - `401 Unauthorized` without a valid token.
-- `422 Unprocessable Entity` on invalid input, including duplicate name, unknown exercise, another user's exercise, duplicate exercise, and invalid difficulty.
+- `422 Unprocessable Entity` on invalid input, including duplicate name, invalid category, unknown exercise, another user's exercise, duplicate exercise, and invalid difficulty.
 - A client-supplied `user_id` or `uuid` is ignored.
 
 ## 4. Implementation Steps
@@ -317,7 +317,7 @@ Helpers:
 
 - Reuse `registerUser` and `registration` from `api_auth_test.go`.
 - Add `customWorkoutUser(t, client, name, email)` analogous to `customExerciseUser`: register and return `client.WithToken(...)` plus the user.
-- Add `customWorkoutPayload(name)` returning a map with `name`, `description`, `category`, `difficulty`, `estimated_duration`, and `exercises`.
+- Add `customWorkoutPayload(name)` returning a map with `name`, `description`, `category` (`"strength"`), `difficulty`, `estimated_duration`, and `exercises`.
 
 Test `TestCustomWorkoutLifecycleCreate`:
 
@@ -348,6 +348,7 @@ Test `TestCustomWorkoutCreationRejectsInvalidExercises`:
 - Cases to assert `422` with the given field:
   - Missing `name` → `name`.
   - Invalid `difficulty` (`"impossible"`) → `difficulty`.
+  - Invalid `category` (`"yoga"`) → `category`.
   - Unknown exercise (`exercise_id` all zero or a random UUID) → `exercises.0.exercise_id`.
   - Another user's custom exercise → `exercises.0.exercise_id`.
   - Duplicate exercise in the list → `exercises.1.exercise_id`.
@@ -360,6 +361,7 @@ Expected result: creation validates ownership, name uniqueness, and exercise ref
 - [ ] `POST /api/custom-workouts` creates an owned workout with ordered, configured exercises.
 - [ ] Ownership comes from the token; client `user_id`/`uuid` are ignored.
 - [ ] Name uniqueness is per owner.
+- [ ] An unknown `category` is rejected with `422` on `category`.
 - [ ] Exercise references are validated for existence, ownership, and uniqueness.
 - [ ] `go build ./...`, `go vet ./...`, and `go test ./...` pass.
 

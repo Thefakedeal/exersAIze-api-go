@@ -71,7 +71,7 @@ type workoutExerciseSeed struct {
 type workoutSeed struct {
 	Name              string                   `json:"name"`
 	Description       *string                  `json:"description"`
-	Category          *string                  `json:"category"`
+	Category          *models.WorkoutCategory  `json:"category"`
 	Difficulty        models.WorkoutDifficulty `json:"difficulty"`
 	EstimatedDuration *int64                   `json:"estimated_duration"`
 	Notes             *string                  `json:"notes"`
@@ -106,7 +106,7 @@ var workoutCatalog = []workoutSeed{
 	{
 		Name:              "Full Body",
 		Description:       ptr("A balanced full-body strength workout."),
-		Category:          ptr("strength"),
+		Category:          ptr(models.WorkoutCategoryStrength),
 		Difficulty:        models.WorkoutDifficultyBeginner,
 		EstimatedDuration: ptr(int64(45)),
 		Exercises: []workoutExerciseSeed{
@@ -117,7 +117,7 @@ var workoutCatalog = []workoutSeed{
 	},
 	{
 		Name:              "Push Day",
-		Category:          ptr("strength"),
+		Category:          ptr(models.WorkoutCategoryStrength),
 		Difficulty:        models.WorkoutDifficultyIntermediate,
 		EstimatedDuration: ptr(int64(40)),
 		Exercises: []workoutExerciseSeed{
@@ -127,7 +127,7 @@ var workoutCatalog = []workoutSeed{
 	},
 	{
 		Name:              "Leg Day",
-		Category:          ptr("strength"),
+		Category:          ptr(models.WorkoutCategoryStrength),
 		Difficulty:        models.WorkoutDifficultyAdvanced,
 		EstimatedDuration: ptr(int64(50)),
 		Exercises: []workoutExerciseSeed{

@@ -10,7 +10,7 @@ Migration: `0001_01_01_000011_create_workouts_table`.
 | `user_id` | foreign big int → `users.id` | `UserID *int64` | yes | `NULL` = system; set = owner. Cascade delete. |
 | `name` | `string(255)` | `Name string` | no | Required |
 | `description` | `text` | `Description *string` | yes | Optional |
-| `category` | `string(255)` | `Category *string` | yes | Optional free text |
+| `category` | `string(255)` | `Category *WorkoutCategory` | yes | Optional; one of the `WorkoutCategory` values |
 | `difficulty` | `string(20)` | `Difficulty WorkoutDifficulty` | no | `beginner`, `intermediate`, or `advanced` |
 | `estimated_duration` | `integer` | `EstimatedDuration *int64` | yes | Minutes |
 | `notes` | `text` | `Notes *string` | yes | Optional instructions |
@@ -55,6 +55,7 @@ No timestamps on the join table. The join row declares no `CreatedAt`/`UpdatedAt
 | Value | Stored | Derived |
 | --- | --- | --- |
 | Difficulty | Stored (required) | — |
+| Category | Stored (nullable `WorkoutCategory`) | — |
 | Estimated duration | Stored (nullable) | — |
 | Exercise count | — | `WithCount("exercises")` |
 | Required equipment | — | Union of linked exercises' equipment |
@@ -68,3 +69,24 @@ No timestamps on the join table. The join row declares no `CreatedAt`/`UpdatedAt
 | `beginner` | Beginner |
 | `intermediate` | Intermediate |
 | `advanced` | Advanced |
+
+### `WorkoutCategory`
+
+Stored snake_case; `Label()` humanises it.
+
+| Value | Label |
+| --- | --- |
+| `strength` | Strength |
+| `hypertrophy` | Hypertrophy |
+| `endurance` | Endurance |
+| `power` | Power |
+| `cardio` | Cardio |
+| `mobility` | Mobility |
+| `flexibility` | Flexibility |
+| `functional_fitness` | Functional Fitness |
+| `rehabilitation` | Rehabilitation |
+| `conditioning` | Conditioning |
+| `sport_specific` | Sport Specific |
+| `mixed` | Mixed |
+
+Read the vocabulary from `models.WorkoutCategories()`.

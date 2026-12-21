@@ -38,7 +38,7 @@
 | Name uniqueness | Composite unique `(user_id, name)` | Different owners may reuse a name. System names are not database-enforced (NULL owners are distinct); the seeder keeps system names unique by querying before insert. |
 | Difficulty | Stored, required, enum `beginner` / `intermediate` / `advanced` | The requirement names three fixed values. |
 | Estimated duration | Stored, nullable integer, minutes | The requirement lists it as a workout field. It is not derived. |
-| Category | Stored, nullable free text (max 255) | The requirement gives no vocabulary. A free-text field avoids inventing product behavior. |
+| Category | Stored, nullable enum `WorkoutCategory` | A fixed twelve-value vocabulary replaces the original free-text field; `NULL` keeps it optional. |
 | Required equipment | Derived from linked exercises | Section 5.1 requires it not be duplicated. |
 | Exercise count | Derived via `WithCount("exercises")` | Same as equipment; not stored. |
 | Duplicate exercise in one workout | Not allowed | The composite unique `(workout_id, exercise_id)` index enforces it. Matches the routine precedent. |
@@ -51,7 +51,7 @@
 
 These are documented decisions, not open defects. A reviewer may override them:
 
-1. `category` is free text. If a fixed vocabulary is required later, add a `WorkoutCategory` enum.
+1. `category` uses the fixed `WorkoutCategory` vocabulary (twelve values) instead of free text; `NULL` means no category. Validation reads `models.WorkoutCategories()`.
 2. `estimated_duration` uses minutes; per-exercise `target_duration` and `rest_duration` use seconds.
 3. `target_distance` uses meters and `target_weight` uses kilograms.
 4. A workout cannot list the same exercise twice.

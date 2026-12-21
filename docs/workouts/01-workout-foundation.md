@@ -23,7 +23,7 @@ If a requirement is unclear, stop and report the issue. Do not guess.
 
 - **Module number:** 01
 - **Module name:** Workout Foundation
-- **Purpose:** Create the `Workout` model, the `WorkoutDifficulty` enum, the `workouts` table, the `Workout` factory, and the `User.Workouts` relation.
+- **Purpose:** Create the `Workout` model, the `WorkoutDifficulty` and `WorkoutCategory` enums, the `workouts` table, the `Workout` factory, and the `User.Workouts` relation.
 - **Dependencies:** None.
 - **Expected result:** The `workouts` table exists. The `Workout` model compiles and persists rows. `go test ./...` passes.
 
@@ -64,9 +64,9 @@ Excluded:
 
 ## 3. Technical Specification
 
-### 3.1 `WorkoutDifficulty` enum
+### 3.1 Enums
 
-Values: `beginner`, `intermediate`, `advanced`.
+`WorkoutDifficulty` — values: `beginner`, `intermediate`, `advanced`.
 
 ```go
 type WorkoutDifficulty string
@@ -84,6 +84,38 @@ func WorkoutDifficulties() []WorkoutDifficulty {
 func (d WorkoutDifficulty) Label() string { return label(string(d)) }
 ```
 
+`WorkoutCategory` — values: `strength`, `hypertrophy`, `endurance`, `power`, `cardio`, `mobility`, `flexibility`, `functional_fitness`, `rehabilitation`, `conditioning`, `sport_specific`, `mixed`. Stored snake_case, so `Label()` renders `Functional Fitness` and `Sport Specific`.
+
+```go
+type WorkoutCategory string
+
+const (
+	WorkoutCategoryStrength          WorkoutCategory = "strength"
+	WorkoutCategoryHypertrophy       WorkoutCategory = "hypertrophy"
+	WorkoutCategoryEndurance         WorkoutCategory = "endurance"
+	WorkoutCategoryPower             WorkoutCategory = "power"
+	WorkoutCategoryCardio            WorkoutCategory = "cardio"
+	WorkoutCategoryMobility          WorkoutCategory = "mobility"
+	WorkoutCategoryFlexibility       WorkoutCategory = "flexibility"
+	WorkoutCategoryFunctionalFitness WorkoutCategory = "functional_fitness"
+	WorkoutCategoryRehabilitation    WorkoutCategory = "rehabilitation"
+	WorkoutCategoryConditioning      WorkoutCategory = "conditioning"
+	WorkoutCategorySportSpecific     WorkoutCategory = "sport_specific"
+	WorkoutCategoryMixed             WorkoutCategory = "mixed"
+)
+
+func WorkoutCategories() []WorkoutCategory {
+	return []WorkoutCategory{
+		WorkoutCategoryStrength, WorkoutCategoryHypertrophy, WorkoutCategoryEndurance,
+		WorkoutCategoryPower, WorkoutCategoryCardio, WorkoutCategoryMobility,
+		WorkoutCategoryFlexibility, WorkoutCategoryFunctionalFitness, WorkoutCategoryRehabilitation,
+		WorkoutCategoryConditioning, WorkoutCategorySportSpecific, WorkoutCategoryMixed,
+	}
+}
+
+func (c WorkoutCategory) Label() string { return label(string(c)) }
+```
+
 `label` is the unexported helper already defined in `models/exercise.go`. It is in the same package, so it is callable from `workout.go`.
 
 ### 3.2 `Workout` model
@@ -94,7 +126,7 @@ type Workout struct {
 	UserID            *int64            `json:"user_id"`
 	Name              string            `json:"name"`
 	Description       *string           `json:"description"`
-	Category          *string           `json:"category"`
+	Category          *WorkoutCategory  `json:"category"`
 	Difficulty        WorkoutDifficulty `json:"difficulty"`
 	EstimatedDuration *int64            `json:"estimated_duration"`
 	Notes             *string           `json:"notes"`
@@ -174,7 +206,7 @@ Workouts []Workout `json:"workouts,omitzero" model:"has_many"`
 - **Technical specification:** Exact types and methods from sections 3.1 and 3.2.
 - **Dependencies:** None.
 - **Verification:** `go build ./...`
-- **Completion condition:** Build succeeds. `go doc app/models.Workout` lists `IsSystem`, `IsCustom`, and the difficulty constants.
+- **Completion condition:** Build succeeds. `go doc app/models.Workout` lists `IsSystem`, `IsCustom`, and the difficulty and category constants.
 
 ### Step 2 — Add the migration
 
@@ -242,11 +274,22 @@ Test `TestWorkoutModelClassifiesSystemAndCustom`:
 - Create a custom workout via `client.Create(factories.Workout.State(factories.CustomWorkout(&user)))`. Assert `IsCustom()` is `true` and `IsSystem()` is `false`, and `UserID` points to the user's ID.
 - Assert the difficulty default is `WorkoutDifficultyIntermediate`.
 
-Expected result: the two workouts classify correctly and the difficulty enum round-trips.
+Test `TestWorkoutCategoryVocabulary`:
+
+- Assert `WorkoutCategories()` returns the twelve values in the documented order.
+- Assert `WorkoutCategoryFunctionalFitness.Label()` is `Functional Fitness` and `WorkoutCategorySportSpecific.Label()` is `Sport Specific`.
+
+Test `TestWorkoutCategoryPersistsAsANullableEnum`:
+
+- Create a workout with `Category` set to `WorkoutCategoryHypertrophy`, reload it, and assert the value round-trips.
+- Create a workout with no category, reload it, and assert `Category` stays `nil`.
+
+Expected result: the two workouts classify correctly, the difficulty enum round-trips, and category persists as a nullable enum.
 
 ## 6. Acceptance Criteria
 
-- [ ] `models/workout.go` exists with `Workout`, `WorkoutDifficulty`, `WorkoutDifficulties()`, `IsSystem()`, `IsCustom()`.
+- [ ] `models/workout.go` exists with `Workout`, `WorkoutDifficulty`, `WorkoutDifficulties()`, `WorkoutCategory`, `WorkoutCategories()`, `IsSystem()`, `IsCustom()`.
+- [ ] `Category` is a nullable `*WorkoutCategory` limited to the twelve documented values.
 - [ ] The `workouts` migration creates the columns in section 3.3 and is registered in `migrations.go`.
 - [ ] `database/factories/workout.go` defines `Workout` and `CustomWorkout`.
 - [ ] `models.User` has the `Workouts` relation.
@@ -254,7 +297,7 @@ Expected result: the two workouts classify correctly and the difficulty enum rou
 
 ## 7. Output
 
-The `Workout` model and `workouts` table exist. The model persists rows and classifies system vs custom workouts. No exercise relation exists yet.
+The `Workout` model and `workouts` table exist. The model persists rows, classifies system vs custom workouts, and carries a nullable `WorkoutCategory`. No exercise relation exists yet.
 
 ## 8. Next Module
 
