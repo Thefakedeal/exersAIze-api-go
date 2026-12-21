@@ -78,23 +78,17 @@ func (f *NewWorkout) fieldRules(nameRule validation.Rule) []validation.FieldRule
 }
 
 type NewWorkoutExercise struct {
-	ExerciseID     uuid.UUID `json:"exercise_id"`
-	TargetSets     *int64    `json:"target_sets"`
-	TargetReps     *int64    `json:"target_reps"`
-	TargetDuration *int64    `json:"target_duration"`
-	TargetDistance *float64  `json:"target_distance"`
-	TargetWeight   *float64  `json:"target_weight"`
-	RestDuration   *int64    `json:"rest_duration"`
-	Notes          *string   `json:"notes"`
+	ExerciseID   uuid.UUID `json:"exercise_id"`
+	TargetSets   *int64    `json:"target_sets"`
+	TargetReps   *int64    `json:"target_reps"`
+	RestDuration *int64    `json:"rest_duration"`
+	Notes        *string   `json:"notes"`
 }
 
 func (e *NewWorkoutExercise) Rules() validation.Rules {
 	return validation.For(e,
 		rule.Field(&e.TargetSets, rule.Min(0)),
 		rule.Field(&e.TargetReps, rule.Min(0)),
-		rule.Field(&e.TargetDuration, rule.Min(0)),
-		rule.Field(&e.TargetDistance, rule.Min(0)),
-		rule.Field(&e.TargetWeight, rule.Min(0)),
 		rule.Field(&e.RestDuration, rule.Min(0)),
 		rule.Field(&e.Notes, rule.Max(2000)),
 	)
@@ -120,14 +114,11 @@ func exerciseLinks(entries []NewWorkoutExercise) map[uuid.UUID]db.Values {
 	links := map[uuid.UUID]db.Values{}
 	for i, entry := range entries {
 		links[entry.ExerciseID] = db.Values{
-			"position":        i,
-			"target_sets":     entry.TargetSets,
-			"target_reps":     entry.TargetReps,
-			"target_duration": entry.TargetDuration,
-			"target_distance": entry.TargetDistance,
-			"target_weight":   entry.TargetWeight,
-			"rest_duration":   entry.RestDuration,
-			"notes":           entry.Notes,
+			"position":      i,
+			"target_sets":   entry.TargetSets,
+			"target_reps":   entry.TargetReps,
+			"rest_duration": entry.RestDuration,
+			"notes":         entry.Notes,
 		}
 	}
 
@@ -322,7 +313,7 @@ Helpers:
 Test `TestCustomWorkoutLifecycleCreate`:
 
 - Register a user and create two system exercises via `client.Create(factories.Exercise)`.
-- Build a payload with two exercise entries (first with `target_sets` and `target_reps`, second with `target_duration`), in order.
+- Build a payload with two exercise entries (first with `target_sets` and `target_reps`, second with `rest_duration`), in order.
 - `POST /api/custom-workouts` asserts `201 Created`.
 - Assert `data.is_custom` is true, `data.exercise_count` equals 2, `data.exercises` has 2 items in the submitted order, and the first item carries the submitted `target_sets`.
 

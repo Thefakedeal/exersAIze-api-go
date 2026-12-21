@@ -59,14 +59,11 @@ Flatten the exercise resource plus the join-row columns.
 ```go
 type WorkoutExerciseResource struct {
 	ExerciseResource
-	Position       int      `json:"position"`
-	TargetSets     *int64   `json:"target_sets"`
-	TargetReps     *int64   `json:"target_reps"`
-	TargetDuration *int64   `json:"target_duration"`
-	TargetDistance *float64 `json:"target_distance"`
-	TargetWeight   *float64 `json:"target_weight"`
-	RestDuration   *int64   `json:"rest_duration"`
-	Notes          *string  `json:"notes"`
+	Position     int     `json:"position"`
+	TargetSets   *int64  `json:"target_sets"`
+	TargetReps   *int64  `json:"target_reps"`
+	RestDuration *int64  `json:"rest_duration"`
+	Notes        *string `json:"notes"`
 }
 
 func NewWorkoutExerciseResource(item WorkoutExercise) WorkoutExerciseResource {
@@ -75,9 +72,6 @@ func NewWorkoutExerciseResource(item WorkoutExercise) WorkoutExerciseResource {
 		Position:         item.Join.Position,
 		TargetSets:       item.Join.TargetSets,
 		TargetReps:       item.Join.TargetReps,
-		TargetDuration:   item.Join.TargetDuration,
-		TargetDistance:   item.Join.TargetDistance,
-		TargetWeight:     item.Join.TargetWeight,
 		RestDuration:     item.Join.RestDuration,
 		Notes:            item.Join.Notes,
 	}

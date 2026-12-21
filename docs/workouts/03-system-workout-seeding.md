@@ -58,14 +58,11 @@ Excluded:
 
 ```go
 type workoutExerciseSeed struct {
-	Exercise       string   `json:"exercise"`
-	TargetSets     *int64   `json:"target_sets"`
-	TargetReps     *int64   `json:"target_reps"`
-	TargetDuration *int64   `json:"target_duration"`
-	TargetDistance *float64 `json:"target_distance"`
-	TargetWeight   *float64 `json:"target_weight"`
-	RestDuration   *int64   `json:"rest_duration"`
-	Notes          *string  `json:"notes"`
+	Exercise     string  `json:"exercise"`
+	TargetSets   *int64  `json:"target_sets"`
+	TargetReps   *int64  `json:"target_reps"`
+	RestDuration *int64  `json:"rest_duration"`
+	Notes        *string `json:"notes"`
 }
 
 type workoutSeed struct {
@@ -112,7 +109,7 @@ var workoutCatalog = []workoutSeed{
 		Exercises: []workoutExerciseSeed{
 			{Exercise: "Bench Press", TargetSets: ptr(int64(3)), TargetReps: ptr(int64(10)), RestDuration: ptr(int64(90))},
 			{Exercise: "Bodyweight Squat", TargetSets: ptr(int64(3)), TargetReps: ptr(int64(15)), RestDuration: ptr(int64(60))},
-			{Exercise: "Plank", TargetDuration: ptr(int64(60)), RestDuration: ptr(int64(30))},
+			{Exercise: "Plank", RestDuration: ptr(int64(30))},
 		},
 	},
 	{
@@ -121,7 +118,7 @@ var workoutCatalog = []workoutSeed{
 		Difficulty:        models.WorkoutDifficultyIntermediate,
 		EstimatedDuration: ptr(int64(40)),
 		Exercises: []workoutExerciseSeed{
-			{Exercise: "Bench Press", TargetSets: ptr(int64(4)), TargetReps: ptr(int64(8)), TargetWeight: ptr(float64(60)), RestDuration: ptr(int64(120))},
+			{Exercise: "Bench Press", TargetSets: ptr(int64(4)), TargetReps: ptr(int64(8)), RestDuration: ptr(int64(120))},
 			{Exercise: "Cable Fly", TargetSets: ptr(int64(3)), TargetReps: ptr(int64(12)), RestDuration: ptr(int64(60))},
 		},
 	},
@@ -133,7 +130,7 @@ var workoutCatalog = []workoutSeed{
 		Exercises: []workoutExerciseSeed{
 			{Exercise: "Bodyweight Squat", TargetSets: ptr(int64(4)), TargetReps: ptr(int64(12)), RestDuration: ptr(int64(60))},
 			{Exercise: "Leg Press", TargetSets: ptr(int64(3)), TargetReps: ptr(int64(10)), RestDuration: ptr(int64(120))},
-			{Exercise: "Hamstring Stretch", TargetDuration: ptr(int64(30)), RestDuration: ptr(int64(15))},
+			{Exercise: "Hamstring Stretch", RestDuration: ptr(int64(15))},
 		},
 	},
 }
@@ -180,14 +177,11 @@ func seedWorkouts(ctx context.Context) error {
 				return err
 			}
 			links[id] = db.Values{
-				"position":        i,
-				"target_sets":     exercise.TargetSets,
-				"target_reps":     exercise.TargetReps,
-				"target_duration": exercise.TargetDuration,
-				"target_distance": exercise.TargetDistance,
-				"target_weight":   exercise.TargetWeight,
-				"rest_duration":   exercise.RestDuration,
-				"notes":           exercise.Notes,
+				"position":      i,
+				"target_sets":   exercise.TargetSets,
+				"target_reps":   exercise.TargetReps,
+				"rest_duration": exercise.RestDuration,
+				"notes":         exercise.Notes,
 			}
 		}
 

@@ -42,7 +42,7 @@
 | Required equipment | Derived from linked exercises | Section 5.1 requires it not be duplicated. |
 | Exercise count | Derived via `WithCount("exercises")` | Same as equipment; not stored. |
 | Duplicate exercise in one workout | Not allowed | The composite unique `(workout_id, exercise_id)` index enforces it. Matches the routine precedent. |
-| Exercise target units | Sets/reps/duration = integer counts; `target_duration` and `rest_duration` = seconds; `target_distance` = meters; `target_weight` = kilograms | The requirement does not name units. SI units are documented here and in `data-model.md`. |
+| Exercise target units | Sets/reps = integer counts; `rest_duration` = seconds | The requirement does not name units. SI units are documented here and in `data-model.md`. |
 | Join table name | `workout_exercise`, set explicitly in the tag and migration | Explicit name avoids relying on the alphabetical default (`exercise_workout`). |
 | Reverse relation on `Exercise` | Omitted | No feature requires it. |
 | System workout writes | None (seed only) | No staff web UI exists. Public API stays read-only, matching the exercise API. |
@@ -52,6 +52,5 @@
 These are documented decisions, not open defects. A reviewer may override them:
 
 1. `category` uses the fixed `WorkoutCategory` vocabulary (twelve values) instead of free text; `NULL` means no category. Validation reads `models.WorkoutCategories()`.
-2. `estimated_duration` uses minutes; per-exercise `target_duration` and `rest_duration` use seconds.
-3. `target_distance` uses meters and `target_weight` uses kilograms.
-4. A workout cannot list the same exercise twice.
+2. `estimated_duration` uses minutes; per-exercise `rest_duration` uses seconds.
+3. A workout cannot list the same exercise twice.

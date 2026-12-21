@@ -32,9 +32,6 @@ Migration: `0001_01_01_000012_create_workout_exercise_table`.
 | `position` | integer | `Position int` | no | Default `0`. Array order = position. |
 | `target_sets` | integer | `TargetSets *int64` | yes | Count |
 | `target_reps` | integer | `TargetReps *int64` | yes | Count |
-| `target_duration` | integer | `TargetDuration *int64` | yes | Seconds |
-| `target_distance` | float | `TargetDistance *float64` | yes | Meters |
-| `target_weight` | float | `TargetWeight *float64` | yes | Kilograms |
 | `rest_duration` | integer | `RestDuration *int64` | yes | Seconds |
 | `notes` | text | `Notes *string` | yes | Exercise-specific notes |
 

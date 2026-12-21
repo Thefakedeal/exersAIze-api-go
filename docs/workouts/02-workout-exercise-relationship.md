@@ -64,9 +64,6 @@ func createWorkoutExerciseTable(ctx context.Context) error {
 		table.Integer("position").Default(0)
 		table.Integer("target_sets").Nullable()
 		table.Integer("target_reps").Nullable()
-		table.Integer("target_duration").Nullable()
-		table.Float("target_distance").Nullable()
-		table.Float("target_weight").Nullable()
 		table.Integer("rest_duration").Nullable()
 		table.Text("notes").Nullable()
 		table.Unique("workout_id", "exercise_id")
@@ -90,14 +87,11 @@ Add to `models/workout.go`:
 // WorkoutExerciseJoin is a row of workout_exercise: one exercise's position
 // and workout-specific configuration inside a workout.
 type WorkoutExerciseJoin struct {
-	Position       int      `json:"position"`
-	TargetSets     *int64   `json:"target_sets"`
-	TargetReps     *int64   `json:"target_reps"`
-	TargetDuration *int64   `json:"target_duration"`
-	TargetDistance *float64 `json:"target_distance"`
-	TargetWeight   *float64 `json:"target_weight"`
-	RestDuration   *int64   `json:"rest_duration"`
-	Notes          *string  `json:"notes"`
+	Position     int     `json:"position"`
+	TargetSets   *int64  `json:"target_sets"`
+	TargetReps   *int64  `json:"target_reps"`
+	RestDuration *int64  `json:"rest_duration"`
+	Notes        *string `json:"notes"`
 }
 
 // WorkoutExercise is one of a workout's exercises, with its join row.
@@ -137,20 +131,17 @@ WithQuery("exercises", func(q *model.Builder[models.WorkoutExercise]) *model.Bui
 
 ### 3.5 Writing join rows
 
-Use `model.SyncWith` with a `map[uuid.UUID]db.Values`. Every entry must include all eight columns, using `nil` for unset targets so an update clears them:
+Use `model.SyncWith` with a `map[uuid.UUID]db.Values`. Every entry must include all five columns, using `nil` for unset targets so an update clears them:
 
 ```go
 links := map[uuid.UUID]db.Values{}
 for i, entry := range entries {
 	links[entry.ExerciseID] = db.Values{
-		"position":        i,
-		"target_sets":     entry.TargetSets,
-		"target_reps":     entry.TargetReps,
-		"target_duration": entry.TargetDuration,
-		"target_distance": entry.TargetDistance,
-		"target_weight":   entry.TargetWeight,
-		"rest_duration":   entry.RestDuration,
-		"notes":           entry.Notes,
+		"position":      i,
+		"target_sets":   entry.TargetSets,
+		"target_reps":   entry.TargetReps,
+		"rest_duration": entry.RestDuration,
+		"notes":         entry.Notes,
 	}
 }
 _, err := model.SyncWith(ctx, &workout, "exercises", links)
