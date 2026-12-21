@@ -16,6 +16,7 @@ type User struct {
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
 	Exercises       []Exercise `json:"exercises,omitzero" model:"has_many"`
+	Workouts        []Workout  `json:"workouts,omitzero" model:"has_many"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 }

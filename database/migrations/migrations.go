@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "0001_01_01_000008_create_exercises_table", Run: createExercisesTable},
 	{Name: "0001_01_01_000009_create_equipment_exercise_table", Run: createEquipmentExerciseTable},
 	{Name: "0001_01_01_000010_add_user_id_to_exercises_table", Run: addUserIDToExercisesTable},
+	{Name: "0001_01_01_000011_create_workouts_table", Run: createWorkoutsTable},
 }
