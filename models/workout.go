@@ -15,6 +15,8 @@ type Workout struct {
 	Difficulty        WorkoutDifficulty `json:"difficulty"`
 	EstimatedDuration *int64            `json:"estimated_duration"`
 	Notes             *string           `json:"notes"`
+	Exercises         []WorkoutExercise `json:"exercises,omitzero" model:"belongs_to_many,table=workout_exercise"`
+	ExercisesCount    *int              `json:"exercises_count,omitzero" model:"count"`
 	CreatedAt         time.Time         `json:"created_at"`
 	UpdatedAt         time.Time         `json:"updated_at"`
 }
@@ -22,6 +24,22 @@ type Workout struct {
 func (w Workout) IsSystem() bool { return w.UserID == nil }
 
 func (w Workout) IsCustom() bool { return w.UserID != nil }
+
+// WorkoutExerciseJoin is a row of workout_exercise: one exercise's position
+// and workout-specific configuration inside a workout.
+type WorkoutExerciseJoin struct {
+	Position     int     `json:"position"`
+	TargetSets   *int64  `json:"target_sets"`
+	TargetReps   *int64  `json:"target_reps"`
+	RestDuration *int64  `json:"rest_duration"`
+	Notes        *string `json:"notes"`
+}
+
+// WorkoutExercise is one of a workout's exercises, with its join row.
+type WorkoutExercise struct {
+	Exercise
+	Join WorkoutExerciseJoin `json:"join" model:"join"`
+}
 
 type WorkoutDifficulty string
 

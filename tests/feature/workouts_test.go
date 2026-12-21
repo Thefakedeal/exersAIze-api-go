@@ -3,6 +3,7 @@ package feature_test
 import (
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"uuid"
@@ -96,4 +97,122 @@ func findWorkout(t *testing.T, client *laraveltest.Client, id uuid.UUID) models.
 	}
 
 	return workout
+}
+
+func TestWorkoutExerciseSyncWritesPositionsAndTargets(t *testing.T) {
+	client := tests.New(t)
+
+	workout := client.Create(factories.Workout)
+	first := client.Create(factories.Exercise)
+	second := client.Create(factories.Exercise)
+
+	sets := int64(4)
+	reps := int64(12)
+
+	links := map[uuid.UUID]db.Values{
+		first.ID: {
+			"position":      0,
+			"target_sets":   sets,
+			"target_reps":   nil,
+			"rest_duration": nil,
+			"notes":         nil,
+		},
+		second.ID: {
+			"position":      1,
+			"target_sets":   nil,
+			"target_reps":   reps,
+			"rest_duration": nil,
+			"notes":         nil,
+		},
+	}
+
+	if _, err := model.SyncWith(client.Context(), &workout, "exercises", links); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := model.Related[models.WorkoutExercise](&workout, "exercises").
+		OrderBy("workout_exercise.position").
+		Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(loaded) != 2 {
+		t.Fatalf("exercises %v, want two", loaded)
+	}
+	if loaded[0].ID != first.ID || loaded[1].ID != second.ID {
+		t.Fatalf("order %v and %v, want the first then the second exercise", loaded[0].ID, loaded[1].ID)
+	}
+	if loaded[0].Join.Position != 0 || loaded[1].Join.Position != 1 {
+		t.Fatalf("positions %d and %d, want 0 and 1", loaded[0].Join.Position, loaded[1].Join.Position)
+	}
+	if loaded[0].Join.TargetSets == nil || *loaded[0].Join.TargetSets != sets {
+		t.Fatalf("first target sets %v, want %d", loaded[0].Join.TargetSets, sets)
+	}
+	if loaded[0].Join.TargetReps != nil {
+		t.Fatalf("first target reps %v, want unset", *loaded[0].Join.TargetReps)
+	}
+	if loaded[1].Join.TargetReps == nil || *loaded[1].Join.TargetReps != reps {
+		t.Fatalf("second target reps %v, want %d", loaded[1].Join.TargetReps, reps)
+	}
+	if loaded[1].Join.TargetSets != nil {
+		t.Fatalf("second target sets %v, want cleared", *loaded[1].Join.TargetSets)
+	}
+}
+
+func TestWorkoutExerciseRejectsDuplicateExercise(t *testing.T) {
+	client := tests.New(t)
+
+	workout := client.Create(factories.Workout)
+	exercise := client.Create(factories.Exercise)
+
+	if err := model.Attach(client.Context(), &workout, "exercises", exercise.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	err := model.Attach(client.Context(), &workout, "exercises", exercise.ID)
+	if err == nil {
+		t.Fatal("attaching the same exercise twice succeeded, want a unique violation")
+	}
+	if !db.IsUniqueViolation(err) {
+		t.Fatalf("error %v, want a unique violation", err)
+	}
+
+	client.AssertDatabaseCount("workout_exercise", 1)
+}
+
+func TestDeletingAWorkoutCascadesItsJoinRows(t *testing.T) {
+	client := tests.New(t)
+
+	workout := client.Create(factories.Workout)
+	exercise := client.Create(factories.Exercise)
+
+	if err := model.Attach(client.Context(), &workout, "exercises", exercise.ID); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseCount("workout_exercise", 1)
+
+	if err := model.Delete(client.Context(), &workout); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("workout_exercise", 0)
+}
+
+func TestDeletingAnExerciseCascadesItsJoinRows(t *testing.T) {
+	client := tests.New(t)
+
+	workout := client.Create(factories.Workout)
+	exercise := client.Create(factories.Exercise)
+
+	if err := model.Attach(client.Context(), &workout, "exercises", exercise.ID); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseCount("workout_exercise", 1)
+
+	if err := model.Delete(client.Context(), &exercise); err != nil {
+		t.Fatal(err)
+	}
+
+	client.AssertDatabaseCount("workout_exercise", 0)
 }
