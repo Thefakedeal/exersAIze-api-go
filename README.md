@@ -1,39 +1,49 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Exersaize
+
+Exersaize is a full-stack exercise management application. It provides a permission-gated admin dashboard for managing an exercise library — equipment, system exercises, and user-created custom exercises — alongside a bearer-token JSON API consumed by a mobile app.
+
+The web dashboard is server-rendered with Inertia; the API is token-only and shares nothing with the session-based web auth.
 
 ## Features
 
 - [Roles & permissions (RBAC)](docs/rbac.md) — role and permission CRUD, user role assignment, and a seeded super-user.
 - [API authentication](docs/api-auth.md) — bearer-token register, login, logout, and current-user endpoints for the mobile app.
 - [Equipment catalog](docs/equipment.md) — permission-gated equipment CRUD with categories, a JSON-seeded catalog, and a public read-only API.
+- [Exercises](docs/exercises-implementation-plan.md) — exercises with typed vocabulary (type, category, difficulty, muscles, track options), permission-gated dashboard CRUD for system exercises, and public read-only API endpoints.
+- [Custom exercises](docs/custom-exercises-implementation-plan.md) — per-user exercise ownership with system-content guards, managed through the authenticated API (no dashboard UI).
 
-## About Laravel
+## Documentation
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+Project docs live in [`docs/`](docs/):
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Document | Contents |
+|---|---|
+| [docs/rbac.md](docs/rbac.md) | Permission catalog, roles, super-admin, guards, and routes. |
+| [docs/api-auth.md](docs/api-auth.md) | API endpoints, token model, request guard, throttling. |
+| [docs/equipment.md](docs/equipment.md) | Equipment schema, API contract, seeder, and frontend. |
+| [docs/exercises-implementation-plan.md](docs/exercises-implementation-plan.md) | Exercise schema, enums, handlers, routes, and tests. |
+| [docs/custom-exercises-implementation-plan.md](docs/custom-exercises-implementation-plan.md) | Ownership resolution, validation, and system-content guards. |
+| `docs/api-auth-implementation-plan.md`, `docs/equipment-implementation-plan.md` | Implementation plans behind the shipped API auth and equipment features. |
 
-## Learning Laravel
+Legacy reference material from the original application lives in [`migrate_docs/`](migrate_docs/) (`API.md`, `ARCHITECTURE.md`, `AUTHORIZATION.md`, `DEVELOPMENT.md`, `mobile-auth.md`, and `features/`).
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+Framework documentation: [Laravel for Go](https://laravel.com/go/docs).
 
-## Code of Conduct
+## Tech stack
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Layer | Technology |
+|---|---|
+| Language | [Go 1.27](https://go.dev/) |
+| Backend framework | [Laravel for Go](https://laravel.com/go/docs) (`go.laravel.com` v0.3.0) |
+| Authorization | [spatie/laravel-permission-go](https://github.com/spatie/laravel-permission-go) v0.1.3 |
+| Database | PostgreSQL and MySQL (both drivers registered in `bootstrap/app.go`) |
+| Frontend | [Inertia](https://laravel.com/go/docs/inertia) v3 + [React](https://react.dev/) 19 + [TypeScript](https://www.typescriptlang.org/) |
+| Styling | [Tailwind CSS](https://tailwindcss.com/) 4 |
+| Build | [Vite](https://vite.dev/) (Vite Plus) with SSR support |
+| API auth | Bearer tokens via personal access tokens (no session auth on the API) |
+| Background work | Queued jobs, listeners, and scheduled tasks registered in `bootstrap/app.go` |
+| Dev tooling | [Air](https://github.com/air-verse/air) live reload, `concurrently` for server/queue/Vite |
 
 ## License
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Exersaize is open-sourced software licensed under the [MIT license](LICENSE.md).
