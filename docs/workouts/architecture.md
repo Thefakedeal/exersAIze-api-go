@@ -23,11 +23,14 @@
 
 | Action | System workout | Custom workout |
 | --- | --- | --- |
-| View list | Public | Owner only |
-| View detail | Public | Owner only |
-| Create | Not exposed | Owner |
-| Update | Not exposed | Owner |
-| Delete | Not exposed | Owner |
+| View list | Public API (`GET /api/workouts`) and the dashboard | Owner only (`GET /api/custom-workouts`) |
+| View detail | Public API and the dashboard | Owner only |
+| Create | Admin dashboard, `workouts.create` | Owner, through the custom-workout API |
+| Update | Admin dashboard, `workouts.update` | Owner, through the custom-workout API |
+| Delete | Admin dashboard, `workouts.delete` | Owner, through the custom-workout API |
+| Assign, remove, and reorder exercises | Admin dashboard, `workouts.update` | Owner, through the create and update payload |
+
+System workouts are administered from `/dashboard/workouts`. The public API stays read-only; custom workouts are never editable through the dashboard.
 
 ## Important decisions
 
@@ -45,7 +48,9 @@
 | Exercise target units | Sets/reps = integer counts; `rest_duration` = seconds | The requirement does not name units. SI units are documented here and in `data-model.md`. |
 | Join table name | `workout_exercise`, set explicitly in the tag and migration | Explicit name avoids relying on the alphabetical default (`exercise_workout`). |
 | Reverse relation on `Exercise` | Omitted | No feature requires it. |
-| System workout writes | None (seed only) | No staff web UI exists. Public API stays read-only, matching the exercise API. |
+| System workout writes | Admin dashboard only | `handlers/workouts`, under `/dashboard/workouts`, gated by the `workouts.*` permissions. The public API stays read-only, matching the exercise API. |
+| Exercise order | `workout_exercise.position`, always rewritten as the full `0..n-1` set | Every write goes through `model.SyncWith` with only `position`, so an exercise that stays keeps its targets. See `10-implementation.md`. |
+| Exercise management on the forms | Create and edit submit the whole exercise list | One save adds new ids, detaches left-out ids, and writes the submitted order; targets of surviving exercises are preserved. |
 
 ## Assumptions to confirm
 

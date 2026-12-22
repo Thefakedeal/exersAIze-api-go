@@ -64,6 +64,30 @@ export default function Dashboard({ appName, user, can }: SharedPageProps) {
                         </div>
                     </section>
                 )}
+
+                {(can['exercises.view'] || can['workouts.view']) && (
+                    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+                        <h2 className="text-sm font-medium text-gray-500 dark:text-neutral-400">Training</h2>
+                        <div className="mt-3 flex flex-col items-start gap-2">
+                            {can['exercises.view'] && (
+                                <Link
+                                    href="/dashboard/exercises"
+                                    className="text-sm font-medium text-red-600 hover:underline dark:text-red-400"
+                                >
+                                    Manage exercises
+                                </Link>
+                            )}
+                            {can['workouts.view'] && (
+                                <Link
+                                    href="/dashboard/workouts"
+                                    className="text-sm font-medium text-red-600 hover:underline dark:text-red-400"
+                                >
+                                    Manage workouts
+                                </Link>
+                            )}
+                        </div>
+                    </section>
+                )}
             </div>
         </DashboardLayout>
     );

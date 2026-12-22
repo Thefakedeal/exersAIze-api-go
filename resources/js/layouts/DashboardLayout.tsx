@@ -69,6 +69,14 @@ export default function DashboardLayout({ appName, user, can, children }: Props)
                                     Exercises
                                 </Link>
                             )}
+                            {can['workouts.view'] && (
+                                <Link
+                                    href="/dashboard/workouts"
+                                    className="rounded-lg px-3 py-2 font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                                >
+                                    Workouts
+                                </Link>
+                            )}
                         </nav>
                     </div>
 

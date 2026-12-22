@@ -18,6 +18,7 @@ import (
 	"app/handlers/roles"
 	"app/handlers/sessions"
 	"app/handlers/users"
+	"app/handlers/workouts"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -74,6 +75,19 @@ func Web(route *routing.Router, cfg *config.Config) {
 		exerciseRoutes.Get("/{exercise}/edit", exercises.Edit).Name("exercises.edit").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesUpdate)))
 		exerciseRoutes.Put("/{exercise}", exercises.Update).Name("exercises.update").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesUpdate)))
 		exerciseRoutes.Delete("/{exercise}", exercises.Destroy).Name("exercises.destroy").Middleware(exerciseGate.Permissions(permission.Name(access.ExercisesDelete)))
+
+		workoutGate := access.Gate()
+		workoutRoutes := route.Prefix("/dashboard/workouts")
+		workoutRoutes.Get("", workouts.Index).Name("workouts.index").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsView)))
+		workoutRoutes.Get("/create", workouts.Create).Name("workouts.create").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsCreate)))
+		workoutRoutes.Post("", workouts.Store).Name("workouts.store").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsCreate)))
+		workoutRoutes.Get("/{workout}", workouts.Show).Name("workouts.show").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsView)))
+		workoutRoutes.Get("/{workout}/edit", workouts.Edit).Name("workouts.edit").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsUpdate)))
+		workoutRoutes.Put("/{workout}", workouts.Update).Name("workouts.update").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsUpdate)))
+		workoutRoutes.Delete("/{workout}", workouts.Destroy).Name("workouts.destroy").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsDelete)))
+		workoutRoutes.Post("/{workout}/exercises", workouts.AssignExercises).Name("workouts.exercises.assign").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsUpdate)))
+		workoutRoutes.Delete("/{workout}/exercises/{exercise}", workouts.RemoveExercise).Name("workouts.exercises.remove").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsUpdate)))
+		workoutRoutes.Put("/{workout}/exercises", workouts.ReorderExercises).Name("workouts.exercises.reorder").Middleware(workoutGate.Permissions(permission.Name(access.WorkoutsUpdate)))
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

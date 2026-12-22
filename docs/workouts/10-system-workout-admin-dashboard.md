@@ -24,7 +24,7 @@ If a requirement is unclear, stop and report the issue. Do not guess.
 - **Module number:** 10
 - **Module name:** System Workout Admin Dashboard
 - **Purpose:** Add an administrator-only dashboard for creating, viewing, editing, deleting, and ordering the exercises of system workouts.
-- **Dependencies:** Modules `01`–`05` (implemented). The custom-workout API modules `06`–`09` are **not** implemented and are out of scope.
+- **Dependencies:** Modules `01`–`09` (implemented). The custom-workout API modules `06`–`09` are implemented and out of scope: this module must not change them.
 - **Expected result:** `GET /dashboard/workouts` and its sub-routes manage system workouts only. User-owned workouts are never editable or deletable through these routes. `go test ./...` and `npm run types:check` pass.
 
 ## 1. Objective
@@ -39,16 +39,16 @@ Included:
 - Four new permissions: `workouts.view`, `workouts.create`, `workouts.update`, `workouts.delete`.
 - Dashboard routes under `/dashboard/workouts` for list, create, show, edit, update, and delete.
 - Sub-routes under `/dashboard/workouts/{workout}/exercises` for assign, remove, and reorder.
-- Inertia pages `Workouts/Index`, `Workouts/Create`, `Workouts/Edit`, `Workouts/Show`, a `WorkoutForm` component, and a workouts vocabulary helper.
+- Inertia pages `Workouts/Index`, `Workouts/Create`, `Workouts/Edit`, `Workouts/Show`, a `WorkoutForm` component with a `WorkoutExercisePicker` for adding, removing, and sorting exercises, and a workouts vocabulary helper.
 - Feature tests for the dashboard.
 
 Excluded:
 
 - Custom (user-owned) workout management. Custom workouts MUST NOT be editable or deletable through this dashboard.
-- Per-exercise target configuration (`target_sets`, `target_reps`, `rest_duration`, `notes`). The dashboard assigns and orders exercises only; it does not edit join-row target columns.
+- Per-exercise target configuration (`target_sets`, `target_reps`, `rest_duration`, `notes`). No part of the dashboard edits join-row target columns: assigning from any page writes `NULL` targets, and reordering or removing never touches them.
 - Any change to the public API (`routes/api.go`, `handlers/workoutsapi`).
 - Any new database migration. The `workouts` and `workout_exercise` tables already satisfy this module.
-- The custom-workout API modules `06`–`09`.
+- Any change to the custom-workout API modules `06`–`09`, which are already implemented.
 
 ## 3. Existing Architecture
 
@@ -100,11 +100,13 @@ An administrator with the matching permission MUST be able to:
 
 1. View a paginated list of system workouts.
 2. View an individual system workout.
-3. Create a system workout.
-4. Edit a system workout.
+3. Create a system workout together with an ordered list of exercises.
+4. Edit a system workout's scalar fields and replace its ordered exercise list in one submission.
 5. Delete a system workout.
 
 Only workouts with `user_id IS NULL` are in scope. User-owned workouts MUST NOT be editable or deletable through these operations.
+
+The create and edit forms are the second place exercises are managed. They submit the whole list, so one save adds the new ids, drops the ones left out, and writes the submitted order.
 
 ### B. Exercise Assignment
 
@@ -171,6 +173,7 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 - `difficulty`: required; one of `models.WorkoutDifficulties()`.
 - `estimated_duration`: min 0 (minutes).
 - `notes`: max 5000.
+- `exercise_ids` (store and update): max 100; each ID must be a system exercise and must not repeat. The list is the workout's whole exercise set: a new ID appends, a left-out ID removes, and the submitted order is the persisted order.
 - `exercise_ids` (assign): required, max 100; each ID must be a system exercise and must not already be assigned.
 - `exercise_ids` (reorder): max 100; the submitted list must be a permutation of the workout's current exercise IDs (same length, no duplicates, no missing, no extras).
 
@@ -197,7 +200,7 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
   - `func (f *workoutForm) Rules() validation.Rules` returning the `validation.For` rules from section 6.
   - `func systemWorkoutNameTaken(r *web.Request, name string, workout *models.Workout) (bool, error)` mirroring `systemNameTaken` in `handlers/exercises/exercises.go`, querying `model.Query[models.Workout]().WhereNull("user_id").Where("name", "=", name).When(workout != nil, ...)`.Exists(r)`.
   - `type option struct { Value, Label string }` (package-local; the exercises package's `option` is not exported).
-  - `type workoutVocabularyProp struct { Difficulties []option; Categories []option }` and `func workoutVocabulary() workoutVocabularyProp` using `models.WorkoutDifficulties()` and `models.WorkoutCategories()` with `.Label()`.
+  - `type workoutVocabularyProp struct { Difficulties []option; Categories []option; Muscles []option }` and `func workoutVocabulary() workoutVocabularyProp` using `models.WorkoutDifficulties()`, `models.WorkoutCategories()`, and `models.Muscles()` with `.Label()`. `Muscles` supplies the `primary_muscle` labels the show page renders and searches.
   - `type indexFilters struct { Search, Difficulty, Category string }`.
   - `func pageProps(r *web.Request) (inertia.Props, *web.Response)` mirroring `handlers/exercises/exercises.go`.
   - `func Index(r *web.Request) *web.Response` querying `model.Query[models.Workout]().WhereNull("user_id")` with `When` filters for `search` (`name like`), `difficulty`, and `category`, then `.WithCount("exercises").OrderBy("name").Paginate(r, r.Page(15))`. Set props `workouts` (`paginator.WithQueryString()`), `filters`, and `vocabulary`, then `inertia.Render("Workouts/Index", props)`.
@@ -214,11 +217,11 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 - **Objective:** Administrators can create an empty system workout.
 - **Action:** Add to `handlers/workouts/workouts.go`:
 
-  - `func Create(r *web.Request) *web.Response` rendering `Workouts/Create` with `pageProps` plus `vocabulary`.
-  - `func Store(r *web.Request) *web.Response` doing: `r.Validate[workoutForm]()`; on error `web.Fail(err)`. Check `systemWorkoutNameTaken(r, form.Name, nil)`; if taken return `web.Invalid("name", "A workout with that name already exists.")`. Build `models.Workout{Name, Description, Category, Difficulty: models.WorkoutDifficulty(form.Difficulty), EstimatedDuration, Notes}` (leave `UserID` nil). `model.Create(r, &workout)`; on `db.IsUniqueViolation` return `web.Invalid("name", "That name is already in use.")`. `inertia.Flash(r, "toast", "Workout created.")` and `web.RedirectRoute("workouts.index")`.
+  - `func Create(r *web.Request) *web.Response` rendering `Workouts/Create` with `exerciseProps`, so the form receives `exercise_options` and `vocabulary`.
+  - `func Store(r *web.Request) *web.Response` doing: `r.Validate[workoutForm]()`; on error `web.Fail(err)`. Check `systemExerciseIDs(r, form.ExerciseIDs)` and return its failure. Check `systemWorkoutNameTaken(r, form.Name, nil)`; if taken return `web.Invalid("name", "A workout with that name already exists.")`. Build `models.Workout{Name, Description, Category, Difficulty: models.WorkoutDifficulty(form.Difficulty), EstimatedDuration, Notes}` (leave `UserID` nil). Inside `db.Transaction`, `model.Create` the workout and then `rewritePositions(ctx, &workout, form.ExerciseIDs)` when the list is not empty; on `db.IsUniqueViolation` return `web.Invalid("name", "That name is already in use.")`. `inertia.Flash(r, "toast", "Workout created.")` and `web.RedirectRoute("workouts.index")`.
 
 - **Files:** Modify `handlers/workouts/workouts.go`.
-- **Technical specification:** Mirror `Store` in `handlers/exercises/exercises.go`, omitting the equipment sync. A created workout has no exercises; exercises are assigned in Step 08.
+- **Technical specification:** Mirror `Store` in `handlers/exercises/exercises.go`, but wrap the create and the join-row write in one transaction instead of syncing equipment. A new workout's exercises are exactly the submitted list, in the submitted order.
 - **Dependencies:** Step 02.
 - **Verification:** `go build ./...`.
 - **Completion condition:** Build passes.
@@ -244,11 +247,11 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 - **Objective:** Administrators can edit a system workout's scalar fields.
 - **Action:** Add to `handlers/workouts/workouts.go`:
 
-  - `func Edit(r *web.Request) *web.Response` loading the system workout with `model.Query[models.Workout]().WhereNull("user_id").FromRoute(r, "workout")`, then rendering `Workouts/Edit` with `pageProps`, `vocabulary`, and `workout` (the raw `models.Workout`).
-  - `func Update(r *web.Request) *web.Response` doing: load the system workout; `form, err := r.Validate[workoutForm]()`; on error `web.Fail(err)`. Check `systemWorkoutNameTaken(r, form.Name, &workout)`; if taken return `web.Invalid("name", ...)`. Assign the scalar fields to `workout`; `model.Save(r, &workout)`; on `db.IsUniqueViolation` return `web.Invalid("name", "That name is already in use.")`. `inertia.Flash(r, "toast", "Workout updated.")` and `web.RedirectRoute("workouts.index")`.
+  - `func Edit(r *web.Request) *web.Response` loading the system workout with `model.Query[models.Workout]().WhereNull("user_id").FromRoute(r, "workout")`, reading its ordered ids with `orderedExerciseIDs`, then rendering `Workouts/Edit` with `exerciseProps` and `workout` (a `workoutFormView` that embeds the raw `models.Workout` and adds `exercise_ids`).
+  - `func Update(r *web.Request) *web.Response` doing: load the system workout; `form, err := r.Validate[workoutForm]()`; on error `web.Fail(err)`. Check `systemExerciseIDs(r, form.ExerciseIDs)` and return its failure. Check `systemWorkoutNameTaken(r, form.Name, &workout)`; if taken return `web.Invalid("name", ...)`. Assign the scalar fields to `workout`; inside `db.Transaction`, `model.Save` and then `rewritePositions(ctx, &workout, form.ExerciseIDs)`; on `db.IsUniqueViolation` return `web.Invalid("name", "That name is already in use.")`. `inertia.Flash(r, "toast", "Workout updated.")` and `web.RedirectRoute("workouts.index")`.
 
 - **Files:** Modify `handlers/workouts/workouts.go`.
-- **Technical specification:** Mirror `Update` in `handlers/exercises/exercises.go` (which passes the loaded row to `systemNameTaken`). Update MUST NOT touch `Exercises`.
+- **Technical specification:** Mirror `Update` in `handlers/exercises/exercises.go` (which passes the loaded row to `systemNameTaken`). `rewritePositions` writes only `position`, so an exercise that stays keeps its targets, an id left out is detached, and a new id is appended.
 - **Dependencies:** Step 02.
 - **Verification:** `go build ./...`.
 - **Completion condition:** Build passes.
@@ -384,15 +387,15 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 
     - `export type WorkoutDifficulty = 'beginner' | 'intermediate' | 'advanced';`
     - `export type WorkoutCategory = 'strength' | 'hypertrophy' | 'endurance' | 'power' | 'cardio' | 'mobility' | 'flexibility' | 'functional_fitness' | 'rehabilitation' | 'conditioning' | 'sport_specific' | 'mixed';`
-    - `export interface WorkoutSummary { id: string; name: string; description: string | null; category: WorkoutCategory | null; difficulty: WorkoutDifficulty; estimated_duration: number | null; exercises_count: number | null; }`
-    - `export interface WorkoutVocabulary { difficulties: VocabularyOption[]; categories: VocabularyOption[]; }`
+    - `export interface WorkoutSummary { id: string; name: string; description: string | null; category: WorkoutCategory | null; difficulty: WorkoutDifficulty; estimated_duration: number | null; notes: string | null; exercise_ids?: string[]; exercises_count: number | null; }` — `notes` is part of the summary because the edit form round-trips it, and `exercise_ids` is present only on the edit form, which starts from the stored order.
+    - `export interface WorkoutVocabulary { difficulties: VocabularyOption[]; categories: VocabularyOption[]; muscles: VocabularyOption[]; }`
     - `export interface WorkoutFilters { search: string; difficulty: string; category: string; }`
     - `export interface WorkoutPaginator { data: WorkoutSummary[]; links: PaginatorLink[]; current_page: number; last_page: number; total: number; per_page: number; }`
     - `export interface WorkoutExerciseItem { uuid: string; name: string; primary_muscle: Muscle; position: number; target_sets: number | null; target_reps: number | null; rest_duration: number | null; notes: string | null; }`
     - `export interface WorkoutDetail { uuid: string; is_custom: boolean; name: string; description: string | null; category: WorkoutCategory | null; difficulty: WorkoutDifficulty; estimated_duration: number | null; notes: string | null; exercise_count: number | null; exercises: WorkoutExerciseItem[]; created_at: string; updated_at: string; }`
     - `export interface ExerciseOption { id: string; name: string; primary_muscle: Muscle; }`
     - `export interface WorkoutIndexPageProps extends SharedPageProps { workouts: WorkoutPaginator; filters: WorkoutFilters; vocabulary: WorkoutVocabulary; }`
-    - `export interface WorkoutFormPageProps extends SharedPageProps { vocabulary: WorkoutVocabulary; workout?: WorkoutSummary; }`
+    - `export interface WorkoutFormPageProps extends SharedPageProps { vocabulary: WorkoutVocabulary; exercise_options: ExerciseOption[]; workout?: WorkoutSummary; }`
     - `export interface WorkoutShowPageProps extends SharedPageProps { workout: WorkoutDetail; exercise_options: ExerciseOption[]; vocabulary: WorkoutVocabulary; }`
 
   - Create `resources/js/pages/Workouts/vocabulary.ts` exporting `labelFor` (same as `Exercises/vocabulary.ts`) and `workoutDifficultyStyles: Record<WorkoutDifficulty, string>` mapping `beginner` to a green badge, `intermediate` to an amber badge, and `advanced` to a red badge (copy the Tailwind classes from `Exercises/vocabulary.ts` `difficultyStyles`).
@@ -424,11 +427,12 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 ### Step 14 — Implement the `Workouts/Create` and `Workouts/Edit` pages and the `WorkoutForm` component
 
 - **Step number:** 14
-- **Objective:** Administrators can create and edit workout scalar fields.
+- **Objective:** Administrators can create and edit workout scalar fields and set the workout's ordered exercises.
 - **Action:**
 
-  - Create `resources/js/components/WorkoutForm.tsx` mirroring `resources/js/components/ExerciseForm.tsx` but with fields `name` (text), `description` (textarea), `category` (optional select over `vocabulary.categories` with an empty "No category" option), `difficulty` (required select over `vocabulary.difficulties`), `estimated_duration` (number input), and `notes` (textarea). On submit, `post('/dashboard/workouts')` when creating or `put('/dashboard/workouts/{workout.id}')` when editing. Map the empty category select value to `null` in `data.category`.
-  - Create `resources/js/pages/Workouts/Create.tsx` rendering `WorkoutForm` inside `DashboardLayout`, with the shared props and `vocabulary`.
+  - Create `resources/js/components/WorkoutForm.tsx` mirroring `resources/js/components/ExerciseForm.tsx` but with fields `name` (text), `description` (textarea), `category` (optional select over `vocabulary.categories` with an empty "No category" option), `difficulty` (required select over `vocabulary.difficulties`), `estimated_duration` (number input), `notes` (textarea), and `exercise_ids` (the picker below). On submit, `post('/dashboard/workouts')` when creating or `put('/dashboard/workouts/{workout.id}')` when editing. Map the empty category select value to `null` in `data.category`. Seed `exercise_ids` from `workout.exercise_ids` when editing, otherwise from an empty list.
+  - Create `resources/js/components/WorkoutExercisePicker.tsx`: a searchable list of the `exercise_options` not yet chosen, each row with an `Add` button that appends the id, above an ordered list of the chosen ids carrying a drag handle, `↑`/`↓` controls, and a `Remove` button. Dragging uses native HTML5 drag-and-drop, like the show page and like Livewire's sortable list, and every change calls `onChange` with the new id order. Show `errors.exercise_ids` beneath the list.
+  - Create `resources/js/pages/Workouts/Create.tsx` rendering `WorkoutForm` inside `DashboardLayout`, with the shared props, `vocabulary`, and `exercise_options`.
   - Create `resources/js/pages/Workouts/Edit.tsx` rendering `WorkoutForm` with the `workout` prop, inside `DashboardLayout`.
 
 - **Files:** Create `resources/js/components/WorkoutForm.tsx`, `resources/js/pages/Workouts/Create.tsx`, `resources/js/pages/Workouts/Edit.tsx`. Inspect `resources/js/components/ExerciseForm.tsx` and `resources/js/pages/Exercises/Create.tsx`/`Edit.tsx`.
@@ -449,6 +453,7 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
   - When `can['workouts.update']`, render an assignment panel: a search input that filters `exercise_options` client-side by name (case-insensitive substring) and by `primary_muscle` label, excluding exercises already in `ordered`; checkboxes to select multiple; an "Add" button disabled while no selection. On click, call `router.post(`/dashboard/workouts/${workout.uuid}/exercises`, { exercise_ids: selectedIds }, { preserveScroll: true })`.
   - Render the ordered exercise list. Each row shows the exercise name (and primary muscle), its position, and, when `can['workouts.update']`, a "Remove" button calling `router.delete(`/dashboard/workouts/${workout.uuid}/exercises/${item.uuid}`, { preserveScroll: true })`.
   - Make each row `draggable` when `can['workouts.update']`. On `onDragStart` store the source index; on `onDragOver` call `event.preventDefault()`; on `onDrop` move the item from the source index to the target index in `ordered`, then call `router.put(`/dashboard/workouts/${workout.uuid}/exercises`, { exercise_ids: ordered.map((item) => item.uuid) }, { preserveScroll: true })`.
+  - Give each row `↑` and `↓` controls when `can['workouts.update']`, disabled at the first and last position, that move the row one place and persist through the same `PUT` as a drop, so the order can change without dragging.
   - Render `errors` from `usePage().props.errors` (notably `errors.exercise_ids`) near the assignment panel and the list.
 
 - **Files:** Create `resources/js/pages/Workouts/Show.tsx`. Inspect `resources/js/pages/Exercises/Show.tsx` and `resources/js/components/ConfirmDeleteButton.tsx`.
@@ -497,8 +502,9 @@ Every `/dashboard/workouts` route MUST carry the matching permission middleware:
 - [ ] Every `/dashboard/workouts` route is permission-gated and scoped to `WhereNull("user_id")`.
 - [ ] `GET /dashboard/workouts` lists only system workouts, paginated, with search, difficulty, and category filters and `exercises_count`.
 - [ ] `GET /dashboard/workouts/{workout}` shows the workout with its exercises in `position` order and the assignable system-exercise options.
-- [ ] `POST /dashboard/workouts` creates a system workout; a duplicate system name returns a `name` error.
-- [ ] `PUT /dashboard/workouts/{workout}` updates scalar fields without touching the exercise set.
+- [ ] `POST /dashboard/workouts` creates a system workout with its submitted exercises in order; a duplicate system name returns a `name` error, and a duplicate, unknown, or custom exercise id returns an `exercise_ids` error.
+- [ ] `PUT /dashboard/workouts/{workout}` updates scalar fields and replaces the exercise set: kept exercises keep their targets and take the new positions, left-out exercises are detached, and new exercises are appended.
+- [ ] `GET /dashboard/workouts/create` and `/dashboard/workouts/{workout}/edit` offer a searchable, drag-sortable exercise picker that submits `exercise_ids` with the form.
 - [ ] `DELETE /dashboard/workouts/{workout}` deletes the workout and cascades to its join rows; exercises remain.
 - [ ] `POST /dashboard/workouts/{workout}/exercises` appends existing system exercises in order; duplicates, unknown exercises, and custom exercises are rejected.
 - [ ] `DELETE /dashboard/workouts/{workout}/exercises/{exercise}` removes one exercise and renumbers the rest.
@@ -517,6 +523,9 @@ File: `tests/feature/workouts_admin_test.go`.
 - `TestSuperAdminPassesEveryWorkoutRoute` — a super-admin completes the full CRUD happy path.
 - `TestUsersCanStoreWorkouts` — a user with `WorkoutsView`+`WorkoutsCreate` creates a system workout with `user_id NULL`.
 - `TestUsersCanUpdateWorkouts` — a user with `WorkoutsUpdate` renames and edits a workout.
+- `TestUsersCanStoreWorkoutsWithExercises` — a created workout holds the submitted exercises in the submitted order.
+- `TestUsersCanUpdateWorkoutExercises` — the edit form starts from the stored order, and an update drops, appends, and reorders exercises while kept exercises keep their targets.
+- `TestWorkoutFormRejectsInvalidExerciseIDs` — a duplicate, unknown, or custom exercise id fails store and update with an `exercise_ids` error.
 - `TestUsersCanDestroyWorkouts` — deleting a workout cascades its `workout_exercise` rows and leaves exercises intact.
 - `TestDashboardWorkoutPagesHideCustomWorkouts` — a custom workout returns `404` on show, edit, update, and delete, and is left unchanged.
 - `TestWorkoutValidationRejectsBadInput` — invalid `difficulty`, invalid `category`, negative `estimated_duration`, and a duplicate system name each return the expected field error.
@@ -530,9 +539,9 @@ File: `tests/feature/workouts_admin_test.go`.
 ## 10. Out of Scope
 
 - Custom (user-owned) workout management. This dashboard never lists, edits, or deletes `user_id`-set workouts.
-- Per-exercise target configuration (`target_sets`, `target_reps`, `rest_duration`, `notes`). Assignments write `NULL` targets; reorder and removal never modify targets.
+- Per-exercise target configuration (`target_sets`, `target_reps`, `rest_duration`, `notes`). Assignments write `NULL` targets; reorder, removal, and the create/edit forms never modify targets.
 - Any change to the public read-only API in `routes/api.go` or `handlers/workoutsapi`.
 - Any new database migration or model change.
 - Assigning custom exercises to a system workout.
 - A drag-and-drop library dependency.
-- The custom-workout API modules `06`–`09`, which are not implemented.
+- The custom-workout API modules `06`–`09`, which are implemented and left untouched by this module.

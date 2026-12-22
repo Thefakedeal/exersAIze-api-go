@@ -36,6 +36,10 @@ const (
 	ExercisesCreate   = "exercises.create"
 	ExercisesUpdate   = "exercises.update"
 	ExercisesDelete   = "exercises.delete"
+	WorkoutsView      = "workouts.view"
+	WorkoutsCreate    = "workouts.create"
+	WorkoutsUpdate    = "workouts.update"
+	WorkoutsDelete    = "workouts.delete"
 )
 
 func Catalog() []string {
@@ -45,6 +49,7 @@ func Catalog() []string {
 		UsersView, UsersUpdate,
 		EquipmentView, EquipmentCreate, EquipmentUpdate, EquipmentDelete,
 		ExercisesView, ExercisesCreate, ExercisesUpdate, ExercisesDelete,
+		WorkoutsView, WorkoutsCreate, WorkoutsUpdate, WorkoutsDelete,
 	}
 }
 
