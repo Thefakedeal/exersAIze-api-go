@@ -1,6 +1,8 @@
 package models
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	"uuid"
@@ -82,3 +84,99 @@ func WorkoutCategories() []WorkoutCategory {
 }
 
 func (c WorkoutCategory) Label() string { return label(string(c)) }
+
+// WorkoutExerciseResource flattens the exercise resource with the join-row
+// columns, so one entry reads as an exercise configured for this workout.
+type WorkoutExerciseResource struct {
+	ExerciseResource
+	Position     int     `json:"position"`
+	TargetSets   *int64  `json:"target_sets"`
+	TargetReps   *int64  `json:"target_reps"`
+	RestDuration *int64  `json:"rest_duration"`
+	Notes        *string `json:"notes"`
+}
+
+func NewWorkoutExerciseResource(item WorkoutExercise) WorkoutExerciseResource {
+	return WorkoutExerciseResource{
+		ExerciseResource: NewExerciseResource(item.Exercise),
+		Position:         item.Join.Position,
+		TargetSets:       item.Join.TargetSets,
+		TargetReps:       item.Join.TargetReps,
+		RestDuration:     item.Join.RestDuration,
+		Notes:            item.Join.Notes,
+	}
+}
+
+// WorkoutResource is the documented API shape of a workout. exercise_count
+// appears only when WithCount("exercises") ran, while exercises and
+// required_equipment appear only when the relation was eager loaded.
+type WorkoutResource struct {
+	UUID              uuid.UUID                 `json:"uuid"`
+	IsCustom          bool                      `json:"is_custom"`
+	Name              string                    `json:"name"`
+	Description       *string                   `json:"description"`
+	Category          *WorkoutCategory          `json:"category"`
+	Difficulty        WorkoutDifficulty         `json:"difficulty"`
+	EstimatedDuration *int64                    `json:"estimated_duration"`
+	Notes             *string                   `json:"notes"`
+	ExerciseCount     *int                      `json:"exercise_count,omitzero"`
+	RequiredEquipment []ExerciseEquipment       `json:"required_equipment,omitzero"`
+	Exercises         []WorkoutExerciseResource `json:"exercises,omitzero"`
+	CreatedAt         time.Time                 `json:"created_at"`
+	UpdatedAt         time.Time                 `json:"updated_at"`
+}
+
+func NewWorkoutResource(workout Workout) WorkoutResource {
+	res := WorkoutResource{
+		UUID:              workout.ID,
+		IsCustom:          workout.IsCustom(),
+		Name:              workout.Name,
+		Description:       workout.Description,
+		Category:          workout.Category,
+		Difficulty:        workout.Difficulty,
+		EstimatedDuration: workout.EstimatedDuration,
+		Notes:             workout.Notes,
+		CreatedAt:         workout.CreatedAt,
+		UpdatedAt:         workout.UpdatedAt,
+	}
+
+	if workout.ExercisesCount != nil {
+		res.ExerciseCount = workout.ExercisesCount
+	}
+
+	if workout.Exercises != nil {
+		res.Exercises = workoutExerciseResources(workout.Exercises)
+		res.RequiredEquipment = requiredEquipment(workout.Exercises)
+	}
+
+	return res
+}
+
+func workoutExerciseResources(items []WorkoutExercise) []WorkoutExerciseResource {
+	out := make([]WorkoutExerciseResource, len(items))
+	for i, item := range items {
+		out[i] = NewWorkoutExerciseResource(item)
+	}
+
+	return out
+}
+
+func requiredEquipment(items []WorkoutExercise) []ExerciseEquipment {
+	seen := map[int64]ExerciseEquipment{}
+	for _, item := range items {
+		for _, equipment := range item.Equipment {
+			seen[equipment.ID] = ExerciseEquipment{ID: equipment.ID, Name: equipment.Name}
+		}
+	}
+
+	out := make([]ExerciseEquipment, 0, len(seen))
+	for _, equipment := range seen {
+		out = append(out, equipment)
+	}
+
+	slices.SortFunc(out, func(a, b ExerciseEquipment) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+
+	return out
+}

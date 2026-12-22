@@ -217,6 +217,77 @@ func TestDeletingAnExerciseCascadesItsJoinRows(t *testing.T) {
 	client.AssertDatabaseCount("workout_exercise", 0)
 }
 
+func TestWorkoutResourceIncludesDerivedFields(t *testing.T) {
+	client := tests.New(t)
+
+	workout := client.Create(factories.Workout)
+	first := client.Create(factories.Exercise, func(exercise *models.Exercise) { exercise.Name = "Bench Press" })
+	second := client.Create(factories.Exercise, func(exercise *models.Exercise) { exercise.Name = "Plank" })
+	barbell := newEquipment(t, client, "Olympic Barbell")
+
+	if err := model.Attach(client.Context(), &first, "equipment", barbell.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	links := map[uuid.UUID]db.Values{
+		first.ID: {
+			"position":      0,
+			"target_sets":   nil,
+			"target_reps":   nil,
+			"rest_duration": nil,
+			"notes":         nil,
+		},
+		second.ID: {
+			"position":      1,
+			"target_sets":   nil,
+			"target_reps":   nil,
+			"rest_duration": nil,
+			"notes":         nil,
+		},
+	}
+	if _, err := model.SyncWith(client.Context(), &workout, "exercises", links); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := model.Query[models.Workout]().
+		Where("id", "=", workout.ID).
+		WithCount("exercises").
+		WithQuery("exercises", func(q *model.Builder[models.WorkoutExercise]) *model.Builder[models.WorkoutExercise] {
+			return q.OrderBy("workout_exercise.position").With("equipment")
+		}).
+		First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	res := models.NewWorkoutResource(loaded)
+
+	if res.ExerciseCount == nil || *res.ExerciseCount != 2 {
+		t.Fatalf("exercise count %v, want 2", res.ExerciseCount)
+	}
+	if len(res.RequiredEquipment) != 1 {
+		t.Fatalf("required equipment %v, want exactly the barbell", res.RequiredEquipment)
+	}
+	if res.RequiredEquipment[0].ID != barbell.ID || res.RequiredEquipment[0].Name != barbell.Name {
+		t.Fatalf("required equipment %+v, want %d %q", res.RequiredEquipment[0], barbell.ID, barbell.Name)
+	}
+	if len(res.Exercises) != 2 {
+		t.Fatalf("exercises %d, want two", len(res.Exercises))
+	}
+	if res.Exercises[0].Position != 0 || res.Exercises[1].Position != 1 {
+		t.Fatalf("positions %d and %d, want 0 and 1", res.Exercises[0].Position, res.Exercises[1].Position)
+	}
+	if res.Exercises[0].UUID != first.ID || res.Exercises[1].UUID != second.ID {
+		t.Fatalf("order %s and %s, want the first then the second exercise", res.Exercises[0].UUID, res.Exercises[1].UUID)
+	}
+	if len(res.Exercises[0].Equipment) != 1 {
+		t.Fatalf("first exercise equipment %v, want the barbell", res.Exercises[0].Equipment)
+	}
+	if res.Exercises[0].Equipment[0].ID != barbell.ID || res.Exercises[0].Equipment[0].Name != barbell.Name {
+		t.Fatalf("first exercise equipment %+v, want %d %q", res.Exercises[0].Equipment[0], barbell.ID, barbell.Name)
+	}
+}
+
 func TestWorkoutSeederCreatesSystemWorkouts(t *testing.T) {
 	client := tests.New(t)
 	client.Seed("workouts")
