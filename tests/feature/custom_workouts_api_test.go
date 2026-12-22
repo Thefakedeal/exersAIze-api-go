@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"uuid"
@@ -11,6 +12,8 @@ import (
 	"app/tests"
 
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 )
 
 func customWorkoutPayload(name string) map[string]any {
@@ -181,4 +184,166 @@ func TestCustomWorkoutCreationRejectsInvalidExercises(t *testing.T) {
 	}
 
 	client.AssertDatabaseCount("workouts", 0)
+}
+
+func TestCustomWorkoutIndexReturnsOnlyTheRequestersRows(t *testing.T) {
+	client := tests.New(t)
+	api, user := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	other := client.Create(factories.User)
+	client.Create(factories.Workout.State(factories.CustomWorkout(&user)), func(workout *models.Workout) {
+		workout.Name = "My Squat Day"
+	})
+	client.Create(factories.Workout.State(factories.CustomWorkout(&user)), func(workout *models.Workout) {
+		workout.Name = "My Bench Day"
+	})
+	client.Create(factories.Workout.State(factories.CustomWorkout(&other)), func(workout *models.Workout) {
+		workout.Name = "Someone Else's Day"
+	})
+	client.Create(factories.Workout, func(workout *models.Workout) {
+		workout.Name = "System Full Body"
+	})
+
+	listed := api.GetJSON("/api/custom-workouts").
+		AssertOK().
+		AssertJSONMatches(func(j *webtest.JSON) {
+			j.Has("data").Missing("links").Missing("current_page").Missing("total").Etc()
+		}).
+		JSON[workoutIndexResponse]()
+
+	if len(listed.Data) != 2 {
+		t.Fatalf("listed %d rows, want only the two owned rows", len(listed.Data))
+	}
+
+	want := []string{"My Bench Day", "My Squat Day"}
+	for i, name := range want {
+		if listed.Data[i].Name != name {
+			t.Fatalf("row %d is %q, want %q ordered by name", i, listed.Data[i].Name, name)
+		}
+		if !listed.Data[i].IsCustom {
+			t.Fatalf("row %q is not marked custom", listed.Data[i].Name)
+		}
+		if listed.Data[i].ExerciseCount == nil {
+			t.Fatalf("row %q is missing exercise_count", listed.Data[i].Name)
+		}
+		if len(listed.Data[i].Exercises) != 0 {
+			t.Fatalf("row %q carries %d exercises, want the list to omit them", listed.Data[i].Name, len(listed.Data[i].Exercises))
+		}
+	}
+}
+
+func TestCustomWorkoutIndexIgnoresPaginationParameters(t *testing.T) {
+	client := tests.New(t)
+	api, user := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	client.Create(factories.Workout.State(factories.CustomWorkout(&user)), func(workout *models.Workout) {
+		workout.Name = "My Bench Day"
+	})
+	client.Create(factories.Workout.State(factories.CustomWorkout(&user)), func(workout *models.Workout) {
+		workout.Name = "My Squat Day"
+	})
+
+	body := api.GetJSON("/api/custom-workouts?page=2&per_page=1").
+		AssertOK().
+		JSON[workoutIndexResponse]()
+	if len(body.Data) != 2 {
+		t.Fatalf("workouts %d, want every row despite the pagination parameters", len(body.Data))
+	}
+}
+
+func TestCustomWorkoutShowReturnsOrderedExercises(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	barbell := newEquipment(t, client, "Olympic Barbell")
+	bench := client.Create(factories.Exercise)
+	squat := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.PrimaryMuscle = models.MuscleQuads
+	})
+	if _, err := model.Sync(client.Context(), &squat, "equipment", []int64{barbell.ID}); err != nil {
+		t.Fatal(err)
+	}
+
+	payload := customWorkoutPayload("Push Day")
+	payload["exercises"] = []any{
+		map[string]any{"exercise_id": squat.ID, "target_sets": 5},
+		map[string]any{"exercise_id": bench.ID},
+	}
+	created := api.PostJSON("/api/custom-workouts", payload).AssertCreated().JSON[workoutDetailResponse]()
+
+	shown := api.GetJSON("/api/custom-workouts/" + created.Data.UUID.String()).
+		AssertOK().
+		JSON[workoutDetailResponse]()
+
+	if shown.Data.ExerciseCount == nil || *shown.Data.ExerciseCount != 2 {
+		t.Fatalf("exercise count %v, want 2", shown.Data.ExerciseCount)
+	}
+	if len(shown.Data.Exercises) != 2 {
+		t.Fatalf("exercises %d, want 2", len(shown.Data.Exercises))
+	}
+	if shown.Data.Exercises[0].UUID != squat.ID || shown.Data.Exercises[1].UUID != bench.ID {
+		t.Fatalf("order %s then %s, want the submitted squat first", shown.Data.Exercises[0].UUID, shown.Data.Exercises[1].UUID)
+	}
+	if shown.Data.Exercises[0].Position != 0 || shown.Data.Exercises[1].Position != 1 {
+		t.Fatalf("positions %d and %d, want 0 and 1", shown.Data.Exercises[0].Position, shown.Data.Exercises[1].Position)
+	}
+	if len(shown.Data.RequiredEquipment) != 1 || shown.Data.RequiredEquipment[0].ID != barbell.ID {
+		t.Fatalf("required equipment %v, want the barbell linked to the squat", shown.Data.RequiredEquipment)
+	}
+}
+
+func TestCustomWorkoutMemberRoutesHideRecordsTheRequesterDoesNotOwn(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	other := client.Create(factories.User)
+	system := client.Create(factories.Workout, func(workout *models.Workout) {
+		workout.Name = "System Full Body"
+	})
+	theirs := client.Create(factories.Workout.State(factories.CustomWorkout(&other)), func(workout *models.Workout) {
+		workout.Name = "Their Day"
+	})
+
+	api.GetJSON("/api/custom-workouts/" + system.ID.String()).AssertNotFound()
+	api.GetJSON("/api/custom-workouts/" + theirs.ID.String()).AssertNotFound()
+	api.GetJSON("/api/custom-workouts/0199b1e2-4a10-7c33-9a5e-2f8a4e0c9c11").AssertNotFound()
+	api.GetJSON("/api/custom-workouts/not-a-uuid").AssertNotFound()
+}
+
+func TestCustomWorkoutEndpointsRejectBadTokens(t *testing.T) {
+	client := tests.New(t)
+	registered := registerUser(t, client, registration("Jane Doe", "jane@example.com"))
+	created := client.WithToken(registered.Token).
+		PostJSON("/api/custom-workouts", customWorkoutPayload("Push Day")).
+		AssertCreated().JSON[workoutDetailResponse]()
+
+	detail := "/api/custom-workouts/" + created.Data.UUID.String()
+	unauthenticated := map[string]any{"message": "Unauthenticated."}
+	id, secret, _ := strings.Cut(registered.Token, "|")
+
+	tokens := map[string]string{
+		"missing":      "",
+		"malformed":    "not-a-token",
+		"unknown id":   "999999|" + secret,
+		"empty id":     "|" + secret,
+		"wrong secret": id + "|" + strings.Repeat("0", len(secret)),
+	}
+
+	for name, token := range tokens {
+		t.Run(name, func(t *testing.T) {
+			client.WithToken(token).GetJSON("/api/custom-workouts").
+				AssertUnauthorized().
+				AssertJSON(unauthenticated)
+			client.WithToken(token).GetJSON(detail).
+				AssertUnauthorized().
+				AssertJSON(unauthenticated)
+		})
+	}
+
+	t.Run("absent", func(t *testing.T) {
+		client.GetJSON("/api/custom-workouts").AssertUnauthorized().AssertJSON(unauthenticated)
+		client.GetJSON(detail).AssertUnauthorized().AssertJSON(unauthenticated)
+	})
+
+	client.AssertDatabaseCount("workouts", 1)
 }

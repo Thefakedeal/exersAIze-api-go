@@ -62,6 +62,25 @@ func (e *NewWorkoutExercise) Rules() validation.Rules {
 	)
 }
 
+func Index(r *web.Request) *web.Response {
+	workouts, err := owned(r).
+		WithCount("exercises").
+		OrderBy("name").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	data := make([]models.WorkoutResource, len(workouts))
+	for i, workout := range workouts {
+		data[i] = models.NewWorkoutListResource(workout)
+	}
+
+	return web.JSON(struct {
+		Data []models.WorkoutResource `json:"data"`
+	}{Data: data})
+}
+
 func Store(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 
@@ -105,6 +124,22 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	return web.Created(struct {
+		Data models.WorkoutResource `json:"data"`
+	}{Data: models.NewWorkoutResource(workout)})
+}
+
+func Show(r *web.Request) *web.Response {
+	workout, err := owned(r).
+		WithCount("exercises").
+		WithQuery("exercises", func(q *model.Builder[models.WorkoutExercise]) *model.Builder[models.WorkoutExercise] {
+			return q.OrderBy("workout_exercise.position").With("equipment")
+		}).
+		FromRoute(r, "workout")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(struct {
 		Data models.WorkoutResource `json:"data"`
 	}{Data: models.NewWorkoutResource(workout)})
 }

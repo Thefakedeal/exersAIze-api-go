@@ -39,7 +39,9 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Put("/custom-exercises/{exercise}", customexercises.Update).Name("api.custom-exercises.update")
 		route.Delete("/custom-exercises/{exercise}", customexercises.Destroy).Name("api.custom-exercises.destroy")
 
+		route.Get("/custom-workouts", customworkouts.Index).Name("api.custom-workouts.index")
 		route.Post("/custom-workouts", customworkouts.Store).Name("api.custom-workouts.store")
+		route.Get("/custom-workouts/{workout}", customworkouts.Show).Name("api.custom-workouts.show")
 	})
 }
 
