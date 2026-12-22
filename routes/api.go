@@ -11,6 +11,7 @@ import (
 	"app/handlers/customexercises"
 	"app/handlers/equipmentapi"
 	"app/handlers/exercisesapi"
+	"app/handlers/workoutsapi"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
@@ -20,6 +21,9 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Get("/exercises", exercisesapi.Index)
 	route.Get("/exercises/{exercise}", exercisesapi.Show)
+
+	route.Get("/workouts", workoutsapi.Index)
+	route.Get("/workouts/{workout}", workoutsapi.Show)
 
 	route.Post("/register", apiauth.Register)
 	route.Post("/login", apiauth.Login)

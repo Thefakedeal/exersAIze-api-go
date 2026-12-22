@@ -55,7 +55,7 @@ Excluded:
 
 Create `handlers/workoutsapi/workoutsapi.go`, package `workoutsapi`.
 
-List response wraps a paginator whose items are `WorkoutResource`:
+List response wraps every system workout in `data` — one array, no pagination:
 
 ```go
 func Index(r *web.Request) *web.Response {
@@ -63,12 +63,19 @@ func Index(r *web.Request) *web.Response {
 		WhereNull("user_id").
 		WithCount("exercises").
 		OrderBy("name").
-		Paginate(r, r.Page(15))
+		Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return web.JSON(workouts.Map(models.NewWorkoutResource).WithQueryString())
+	data := make([]models.WorkoutResource, len(workouts))
+	for i, workout := range workouts {
+		data[i] = models.NewWorkoutResource(workout)
+	}
+
+	return web.JSON(struct {
+		Data []models.WorkoutResource `json:"data"`
+	}{Data: data})
 }
 ```
 
@@ -108,7 +115,7 @@ Add the import `"app/handlers/workoutsapi"`.
 
 ### 3.3 Response behavior
 
-- `GET /api/workouts` returns `200 OK` with `data` (paginated system workouts), `links`, and page metadata. Each item has `exercise_count` and omits `exercises` and `required_equipment`.
+- `GET /api/workouts` returns `200 OK` with `data` (every system workout, ordered by name). Each item has `exercise_count` and omits `exercises` and `required_equipment`. There is no pagination: `page` and `per_page` are ignored, and no `links` or page metadata is returned.
 - `GET /api/workouts/{workout}` returns `200 OK` with one resource in `data`, including `exercise_count`, ordered `exercises`, and `required_equipment`.
 - A custom workout's UUID returns `404 Not Found` (the query filters `user_id IS NULL`).
 - No authentication is required.
@@ -157,8 +164,13 @@ Reuse helpers `registerUser`, `registration` (in `api_auth_test.go`), and `clien
 Test `TestWorkoutAPIListsSystemWorkoutsPublicly`:
 
 - Seed `workouts`.
-- `client.GetJSON("/api/workouts")` asserts `200 OK`, `data` count 3, ordered by name.
+- `client.GetJSON("/api/workouts")` asserts `200 OK`, `data` count 3, ordered by name, with no `links` or page metadata.
 - Assert each item has `exercise_count` and `is_custom` false, and omits `exercises`.
+
+Test `TestWorkoutAPIIndexIgnoresPaginationParameters`:
+
+- Seed `workouts`.
+- `client.GetJSON("/api/workouts?page=2&per_page=1")` asserts `200 OK` with all 3 workouts ordered by name.
 
 Test `TestWorkoutAPIShowsOneSystemWorkout`:
 
@@ -189,7 +201,7 @@ Expected result: the public endpoints are read-only and system-only.
 
 ## 6. Acceptance Criteria
 
-- [ ] `GET /api/workouts` returns paginated system workouts with `exercise_count`, ordered by name, no authentication.
+- [ ] `GET /api/workouts` returns every system workout in `data` with `exercise_count`, ordered by name, no authentication, and no pagination (`page`/`per_page` ignored).
 - [ ] `GET /api/workouts/{workout}` returns a system workout with ordered exercises and `required_equipment`.
 - [ ] Custom workouts and unknown UUIDs return `404`.
 - [ ] No write route is exposed.
