@@ -62,6 +62,13 @@ func (e *NewWorkoutExercise) Rules() validation.Rules {
 	)
 }
 
+// UpdateWorkout is the update payload: the create fields plus the row being
+// edited, whose own name the per-owner check must skip.
+type UpdateWorkout struct {
+	NewWorkout
+	workout models.Workout
+}
+
 func Index(r *web.Request) *web.Response {
 	workouts, err := owned(r).
 		WithCount("exercises").
@@ -136,6 +143,55 @@ func Show(r *web.Request) *web.Response {
 		}).
 		FromRoute(r, "workout")
 	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(struct {
+		Data models.WorkoutResource `json:"data"`
+	}{Data: models.NewWorkoutResource(workout)})
+}
+
+func Update(r *web.Request) *web.Response {
+	user := models.CurrentUser(r)
+
+	workout, err := owned(r).FromRoute(r, "workout")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	form := UpdateWorkout{workout: workout}
+	nameRule := rule.Unique("workouts", "name").Where("user_id", user.ID).Ignore(workout.ID)
+	if err := r.ValidateInto(&form, form.fieldRules(nameRule)...); err != nil {
+		return web.Fail(err)
+	}
+
+	if fail := exerciseErrors(r, user, form.Exercises); fail != nil {
+		return fail
+	}
+
+	workout.Name = form.Name
+	workout.Description = form.Description
+	workout.Category = form.Category
+	workout.Difficulty = models.WorkoutDifficulty(form.Difficulty)
+	workout.EstimatedDuration = form.EstimatedDuration
+	workout.Notes = form.Notes
+
+	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := model.Save(ctx, &workout); err != nil {
+			return err
+		}
+
+		_, err := model.SyncWith(ctx, &workout, "exercises", exerciseLinks(form.Exercises))
+		return err
+	})
+	if err != nil {
+		if db.IsUniqueViolation(err) {
+			return web.Invalid("name", "The name has already been taken.")
+		}
+		return web.Fail(err)
+	}
+
+	if err := loadWorkout(r, &workout); err != nil {
 		return web.Fail(err)
 	}
 

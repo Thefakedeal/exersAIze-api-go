@@ -42,6 +42,7 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Get("/custom-workouts", customworkouts.Index).Name("api.custom-workouts.index")
 		route.Post("/custom-workouts", customworkouts.Store).Name("api.custom-workouts.store")
 		route.Get("/custom-workouts/{workout}", customworkouts.Show).Name("api.custom-workouts.show")
+		route.Put("/custom-workouts/{workout}", customworkouts.Update).Name("api.custom-workouts.update")
 	})
 }
 

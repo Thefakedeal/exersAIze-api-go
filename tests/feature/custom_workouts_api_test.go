@@ -347,3 +347,128 @@ func TestCustomWorkoutEndpointsRejectBadTokens(t *testing.T) {
 
 	client.AssertDatabaseCount("workouts", 1)
 }
+
+func TestCustomWorkoutUpdateReplacesFieldsAndExercises(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	bench := client.Create(factories.Exercise)
+	squat := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.PrimaryMuscle = models.MuscleQuads
+	})
+	deadlift := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.PrimaryMuscle = models.MuscleHamstrings
+	})
+
+	payload := customWorkoutPayload("Push Day")
+	payload["exercises"] = []any{
+		map[string]any{"exercise_id": bench.ID, "target_sets": 4},
+		map[string]any{"exercise_id": squat.ID},
+	}
+	created := api.PostJSON("/api/custom-workouts", payload).AssertCreated().JSON[workoutDetailResponse]()
+
+	update := customWorkoutPayload("Pull Day")
+	update["difficulty"] = "advanced"
+	update["exercises"] = []any{
+		map[string]any{"exercise_id": deadlift.ID},
+	}
+	updated := api.PutJSON("/api/custom-workouts/"+created.Data.UUID.String(), update).
+		AssertOK().
+		JSON[workoutDetailResponse]()
+
+	if updated.Data.Name != "Pull Day" {
+		t.Fatalf("name %q, want Pull Day", updated.Data.Name)
+	}
+	if updated.Data.Difficulty != models.WorkoutDifficultyAdvanced {
+		t.Fatalf("difficulty %q, want advanced", updated.Data.Difficulty)
+	}
+	if updated.Data.ExerciseCount == nil || *updated.Data.ExerciseCount != 1 {
+		t.Fatalf("exercise count %v, want 1", updated.Data.ExerciseCount)
+	}
+	if len(updated.Data.Exercises) != 1 || updated.Data.Exercises[0].UUID != deadlift.ID {
+		t.Fatalf("exercises %v, want only the deadlift", updated.Data.Exercises)
+	}
+
+	client.AssertDatabaseCount("workout_exercise", 1)
+}
+
+func TestCustomWorkoutUpdateKeepsItsOwnName(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	created := api.PostJSON("/api/custom-workouts", customWorkoutPayload("Push Day")).
+		AssertCreated().JSON[workoutDetailResponse]()
+
+	api.PutJSON("/api/custom-workouts/"+created.Data.UUID.String(), customWorkoutPayload("Push Day")).
+		AssertOK()
+
+	client.AssertDatabaseCount("workouts", 1)
+}
+
+func TestCustomWorkoutUpdateRejectsNonOwnedRecords(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	other := client.Create(factories.User)
+	system := client.Create(factories.Workout, func(workout *models.Workout) {
+		workout.Name = "System Full Body"
+	})
+	theirs := client.Create(factories.Workout.State(factories.CustomWorkout(&other)), func(workout *models.Workout) {
+		workout.Name = "Their Day"
+	})
+
+	update := customWorkoutPayload("Renamed")
+
+	api.PutJSON("/api/custom-workouts/"+system.ID.String(), update).AssertNotFound()
+	api.PutJSON("/api/custom-workouts/"+theirs.ID.String(), update).AssertNotFound()
+
+	// The lookup runs before validation, so a broken body cannot probe further.
+	api.PutJSON("/api/custom-workouts/"+theirs.ID.String(), map[string]any{}).AssertNotFound()
+	api.PutJSON("/api/custom-workouts/0199b1e2-4a10-7c33-9a5e-2f8a4e0c9c11", update).AssertNotFound()
+
+	if found := findWorkout(t, client, system.ID); found.Name != "System Full Body" {
+		t.Fatalf("system workout changed to %q", found.Name)
+	}
+	if found := findWorkout(t, client, theirs.ID); found.Name != "Their Day" {
+		t.Fatalf("other user's workout changed to %q", found.Name)
+	}
+}
+
+func TestCustomWorkoutUpdateClearsTargets(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	bench := client.Create(factories.Exercise)
+	payload := customWorkoutPayload("Push Day")
+	payload["exercises"] = []any{
+		map[string]any{"exercise_id": bench.ID, "target_sets": 4},
+	}
+	created := api.PostJSON("/api/custom-workouts", payload).AssertCreated().JSON[workoutDetailResponse]()
+
+	update := customWorkoutPayload("Push Day")
+	update["exercises"] = []any{
+		map[string]any{"exercise_id": bench.ID},
+	}
+	updated := api.PutJSON("/api/custom-workouts/"+created.Data.UUID.String(), update).
+		AssertOK().
+		JSON[workoutDetailResponse]()
+
+	if len(updated.Data.Exercises) != 1 {
+		t.Fatalf("exercises %d, want 1", len(updated.Data.Exercises))
+	}
+	if updated.Data.Exercises[0].TargetSets != nil {
+		t.Fatalf("target sets %v, want null in the response", *updated.Data.Exercises[0].TargetSets)
+	}
+
+	workout := findWorkout(t, client, created.Data.UUID)
+	links, err := model.Related[models.WorkoutExercise](&workout, "exercises").Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(links) != 1 {
+		t.Fatalf("join rows %d, want 1", len(links))
+	}
+	if links[0].Join.TargetSets != nil {
+		t.Fatalf("stored target sets %d, want NULL", *links[0].Join.TargetSets)
+	}
+}
