@@ -472,3 +472,65 @@ func TestCustomWorkoutUpdateClearsTargets(t *testing.T) {
 		t.Fatalf("stored target sets %d, want NULL", *links[0].Join.TargetSets)
 	}
 }
+
+func TestCustomWorkoutDeletionCascadesJoinRows(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	bench := client.Create(factories.Exercise)
+	squat := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.PrimaryMuscle = models.MuscleQuads
+	})
+
+	payload := customWorkoutPayload("Push Day")
+	payload["exercises"] = []any{
+		map[string]any{"exercise_id": bench.ID},
+		map[string]any{"exercise_id": squat.ID},
+	}
+	created := api.PostJSON("/api/custom-workouts", payload).AssertCreated().JSON[workoutDetailResponse]()
+
+	client.AssertDatabaseCount("workout_exercise", 2)
+
+	api.Delete("/api/custom-workouts/" + created.Data.UUID.String()).AssertNoContent()
+
+	client.AssertDatabaseCount("workouts", 0)
+	client.AssertDatabaseCount("workout_exercise", 0)
+	client.AssertDatabaseCount("exercises", 2)
+}
+
+func TestCustomWorkoutDeletionRejectsNonOwnedRecords(t *testing.T) {
+	client := tests.New(t)
+	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
+
+	other := client.Create(factories.User)
+	system := client.Create(factories.Workout, func(workout *models.Workout) {
+		workout.Name = "System Full Body"
+	})
+	theirs := client.Create(factories.Workout.State(factories.CustomWorkout(&other)), func(workout *models.Workout) {
+		workout.Name = "Their Day"
+	})
+
+	api.Delete("/api/custom-workouts/" + system.ID.String()).AssertNotFound()
+	api.Delete("/api/custom-workouts/" + theirs.ID.String()).AssertNotFound()
+	api.Delete("/api/custom-workouts/0199b1e2-4a10-7c33-9a5e-2f8a4e0c9c11").AssertNotFound()
+
+	if found := findWorkout(t, client, system.ID); found.Name != "System Full Body" {
+		t.Fatalf("system workout changed to %q", found.Name)
+	}
+	if found := findWorkout(t, client, theirs.ID); found.Name != "Their Day" {
+		t.Fatalf("other user's workout changed to %q", found.Name)
+	}
+}
+
+func TestCustomWorkoutDeletionRequiresAuthentication(t *testing.T) {
+	client := tests.New(t)
+	registered := registerUser(t, client, registration("Jane Doe", "jane@example.com"))
+	created := client.WithToken(registered.Token).
+		PostJSON("/api/custom-workouts", customWorkoutPayload("Push Day")).
+		AssertCreated().JSON[workoutDetailResponse]()
+
+	detail := "/api/custom-workouts/" + created.Data.UUID.String()
+	client.Delete(detail).AssertUnauthorized()
+
+	client.AssertDatabaseCount("workouts", 1)
+}

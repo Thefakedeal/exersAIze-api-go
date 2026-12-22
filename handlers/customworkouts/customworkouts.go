@@ -200,6 +200,19 @@ func Update(r *web.Request) *web.Response {
 	}{Data: models.NewWorkoutResource(workout)})
 }
 
+func Destroy(r *web.Request) *web.Response {
+	workout, err := owned(r).FromRoute(r, "workout")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Delete(r, &workout); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.NoContent()
+}
+
 // owned starts a query for the requester's own custom workouts, so another
 // user's row resolves to nothing.
 func owned(r *web.Request) *model.Builder[models.Workout] {
