@@ -86,7 +86,7 @@ type WorkoutResource struct {
 	IsCustom          bool                      `json:"is_custom"`
 	Name              string                    `json:"name"`
 	Description       *string                   `json:"description"`
-	Category          *models.WorkoutCategory   `json:"category"`
+	Category          *WorkoutCategory          `json:"category"`
 	Difficulty        WorkoutDifficulty         `json:"difficulty"`
 	EstimatedDuration *int64                    `json:"estimated_duration"`
 	Notes             *string                   `json:"notes"`
