@@ -9,6 +9,7 @@ import (
 
 	apiauth "app/handlers/auth"
 	"app/handlers/customexercises"
+	"app/handlers/customworkouts"
 	"app/handlers/equipmentapi"
 	"app/handlers/exercisesapi"
 	"app/handlers/workoutsapi"
@@ -37,6 +38,8 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Get("/custom-exercises/{exercise}", customexercises.Show).Name("api.custom-exercises.show")
 		route.Put("/custom-exercises/{exercise}", customexercises.Update).Name("api.custom-exercises.update")
 		route.Delete("/custom-exercises/{exercise}", customexercises.Destroy).Name("api.custom-exercises.destroy")
+
+		route.Post("/custom-workouts", customworkouts.Store).Name("api.custom-workouts.store")
 	})
 }
 
