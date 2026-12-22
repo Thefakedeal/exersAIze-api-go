@@ -31,12 +31,12 @@ If a requirement is unclear, stop and report the issue. Do not guess.
 
 Module `06` created the `customworkouts` package with the `owned` helper and the `WorkoutResource`. This module adds `Index` and `Show` to that package.
 
-`GET /api/custom-exercises` (in `handlers/customexercises`) shows the paginated list convention: `owned(r).With("equipment").OrderBy("name").Paginate(r, r.Page(15))` then `.Map(...).WithQueryString()`.
+`GET /api/workouts` (in `handlers/workoutsapi`) shows the unpaginated list convention: scope the query, then `WithCount("exercises").OrderBy("name").Get(r)` and return a `struct { Data []models.WorkoutResource }` body with no `links` or page metadata.
 
 Inspect these files before starting:
 
 - `handlers/customworkouts/customworkouts.go` (from module `06`)
-- `handlers/customexercises/customexercises.go`
+- `handlers/workoutsapi/workoutsapi.go`
 - `routes/api.go`
 
 ## 2. Scope
@@ -59,12 +59,19 @@ func Index(r *web.Request) *web.Response {
 	workouts, err := owned(r).
 		WithCount("exercises").
 		OrderBy("name").
-		Paginate(r, r.Page(15))
+		Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return web.JSON(workouts.Map(models.NewWorkoutResource).WithQueryString())
+	data := make([]models.WorkoutResource, len(workouts))
+	for i, workout := range workouts {
+		data[i] = models.NewWorkoutListResource(workout)
+	}
+
+	return web.JSON(struct {
+		Data []models.WorkoutResource `json:"data"`
+	}{Data: data})
 }
 ```
 
@@ -99,7 +106,7 @@ route.Get("/custom-workouts/{workout}", customworkouts.Show).Name("api.custom-wo
 
 ### 3.4 Response behavior
 
-- `GET /api/custom-workouts` returns `200 OK` with `data` (paginated, ordered by name), `links`, and page metadata. Items include `exercise_count` and omit `exercises`.
+- `GET /api/custom-workouts` returns `200 OK` with `data` holding every owned workout, ordered by name. Items include `exercise_count` and omit `exercises`. There is no `links` or page metadata, and pagination query parameters are ignored.
 - `GET /api/custom-workouts/{workout}` returns `200 OK` with one resource in `data`, including `exercise_count`, ordered `exercises`, and `required_equipment`.
 - A system workout, another user's workout, or an unknown UUID returns `404 Not Found` (`owned` scopes by owner).
 - `401 Unauthorized` without a valid token.
@@ -146,20 +153,27 @@ Add to `tests/feature/custom_workouts_api_test.go`.
 Test `TestCustomWorkoutIndexReturnsOnlyTheRequestersRows`:
 
 - Register a user and create two owned workouts and one system workout and one other-user workout.
-- `GET /api/custom-workouts` asserts `200 OK`, `total` equals 2, ordered by name, each `is_custom` true.
-- Assert no system or other-user workout appears.
+- `GET /api/custom-workouts` asserts `200 OK`, `data` holds exactly the two owned workouts in name order, each `is_custom` true with an `exercise_count`.
+- Assert `links`, `current_page`, and `total` are absent, and no system or other-user workout appears.
+
+Test `TestCustomWorkoutIndexIgnoresPaginationParameters`:
+
+- Register a user and create two owned workouts.
+- `GET /api/custom-workouts?page=2&per_page=1` asserts `200 OK` with both workouts still present.
 
 Test `TestCustomWorkoutShowReturnsOrderedExercises`:
 
 - Register a user, create a workout with two exercises (via `POST`).
 - `GET /api/custom-workouts/{uuid}` asserts `200 OK`.
 - Assert `data.exercise_count` equals 2 and `data.exercises` preserves order.
+- Assert `data.required_equipment` carries the equipment linked to one of those exercises.
 
 Test `TestCustomWorkoutMemberRoutesHideRecordsTheRequesterDoesNotOwn`:
 
 - Register a user; create a system workout and another user's workout.
 - `GET /api/custom-workouts/{system.uuid}` asserts `404`.
 - `GET /api/custom-workouts/{other.uuid}` asserts `404`.
+- `GET /api/custom-workouts/{unknown.uuid}` asserts `404`.
 - `GET /api/custom-workouts/not-a-uuid` asserts `404`.
 
 Test `TestCustomWorkoutEndpointsRejectBadTokens`:
@@ -171,7 +185,7 @@ Expected result: retrieval is owner-scoped and requires authentication.
 
 ## 6. Acceptance Criteria
 
-- [ ] `GET /api/custom-workouts` lists only the requester's workouts, paginated and ordered by name, with `exercise_count`.
+- [ ] `GET /api/custom-workouts` lists only the requester's workouts, ordered by name, with `exercise_count` and no page metadata.
 - [ ] `GET /api/custom-workouts/{workout}` returns the owned workout with ordered exercises.
 - [ ] System, other-user, and unknown UUIDs return `404`.
 - [ ] Missing or invalid tokens return `401`.
