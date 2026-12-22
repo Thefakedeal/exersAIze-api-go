@@ -33,12 +33,17 @@ func TestWorkoutAPIListsSystemWorkoutsPublicly(t *testing.T) {
 			Each("data", func(item *webtest.JSON) {
 				item.Equals("is_custom", false).
 					Has("exercise_count").
+					Has("muscles_worked").
 					Missing("exercises").
 					Missing("required_equipment").
 					Etc()
 			}).
 			First("data", func(item *webtest.JSON) {
-				item.Equals("name", "Full Body").Etc()
+				item.Equals("name", "Full Body").
+					Equals("muscles_worked", []string{
+						"abs", "chest", "lower_back", "obliques", "quads", "shoulders", "triceps",
+					}).
+					Etc()
 			}).
 			Scope("data.1", func(item *webtest.JSON) {
 				item.Equals("name", "Leg Day").Etc()
@@ -103,6 +108,16 @@ func TestWorkoutAPIShowsOneSystemWorkout(t *testing.T) {
 
 	if len(body.Data.RequiredEquipment) == 0 {
 		t.Fatal("required equipment is missing")
+	}
+
+	wantMuscles := []models.Muscle{"abs", "chest", "lower_back", "obliques", "quads", "shoulders", "triceps"}
+	if len(body.Data.MusclesWorked) != len(wantMuscles) {
+		t.Fatalf("muscles worked %v, want %v", body.Data.MusclesWorked, wantMuscles)
+	}
+	for i, muscle := range wantMuscles {
+		if body.Data.MusclesWorked[i] != muscle {
+			t.Fatalf("muscles_worked[%d] %q, want %q", i, body.Data.MusclesWorked[i], muscle)
+		}
 	}
 }
 

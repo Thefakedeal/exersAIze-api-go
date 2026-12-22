@@ -221,8 +221,16 @@ func TestWorkoutResourceIncludesDerivedFields(t *testing.T) {
 	client := tests.New(t)
 
 	workout := client.Create(factories.Workout)
-	first := client.Create(factories.Exercise, func(exercise *models.Exercise) { exercise.Name = "Bench Press" })
-	second := client.Create(factories.Exercise, func(exercise *models.Exercise) { exercise.Name = "Plank" })
+	first := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.Name = "Bench Press"
+		exercise.PrimaryMuscle = models.MuscleChest
+		secondary := db.NewJSON([]string{"triceps", "shoulders"})
+		exercise.SecondaryMuscles = &secondary
+	})
+	second := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.Name = "Plank"
+		exercise.PrimaryMuscle = models.MuscleAbs
+	})
 	barbell := newEquipment(t, client, "Olympic Barbell")
 
 	if err := model.Attach(client.Context(), &first, "equipment", barbell.ID); err != nil {
@@ -270,6 +278,15 @@ func TestWorkoutResourceIncludesDerivedFields(t *testing.T) {
 	}
 	if res.RequiredEquipment[0].ID != barbell.ID || res.RequiredEquipment[0].Name != barbell.Name {
 		t.Fatalf("required equipment %+v, want %d %q", res.RequiredEquipment[0], barbell.ID, barbell.Name)
+	}
+	wantMuscles := []models.Muscle{models.MuscleAbs, models.MuscleChest, models.MuscleShoulders, models.MuscleTriceps}
+	if len(res.MusclesWorked) != len(wantMuscles) {
+		t.Fatalf("muscles worked %v, want %v", res.MusclesWorked, wantMuscles)
+	}
+	for i, muscle := range wantMuscles {
+		if res.MusclesWorked[i] != muscle {
+			t.Fatalf("muscles_worked[%d] %q, want %q", i, res.MusclesWorked[i], muscle)
+		}
 	}
 	if len(res.Exercises) != 2 {
 		t.Fatalf("exercises %d, want two", len(res.Exercises))

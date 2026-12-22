@@ -8,9 +8,12 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
+	// Exercises load so muscles_worked derives from them, while the list
+	// shape keeps the exercise list itself out of the body.
 	workouts, err := model.Query[models.Workout]().
 		WhereNull("user_id").
 		WithCount("exercises").
+		With("exercises").
 		OrderBy("name").
 		Get(r)
 	if err != nil {
@@ -19,7 +22,7 @@ func Index(r *web.Request) *web.Response {
 
 	data := make([]models.WorkoutResource, len(workouts))
 	for i, workout := range workouts {
-		data[i] = models.NewWorkoutResource(workout)
+		data[i] = models.NewWorkoutListResource(workout)
 	}
 
 	return web.JSON(struct {

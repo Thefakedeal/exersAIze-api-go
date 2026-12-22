@@ -37,7 +37,9 @@ func TestCustomWorkoutLifecycleCreate(t *testing.T) {
 	api, _ := customWorkoutUser(t, client, "Jane Doe", "jane@example.com")
 
 	bench := client.Create(factories.Exercise)
-	squat := client.Create(factories.Exercise)
+	squat := client.Create(factories.Exercise, func(exercise *models.Exercise) {
+		exercise.PrimaryMuscle = models.MuscleQuads
+	})
 
 	payload := customWorkoutPayload("Push Day")
 	payload["exercises"] = []any{
@@ -60,6 +62,15 @@ func TestCustomWorkoutLifecycleCreate(t *testing.T) {
 	}
 	if created.Data.Exercises[0].Position != 0 || created.Data.Exercises[1].Position != 1 {
 		t.Fatalf("positions %d and %d, want 0 and 1", created.Data.Exercises[0].Position, created.Data.Exercises[1].Position)
+	}
+	wantMuscles := []models.Muscle{models.MuscleChest, models.MuscleQuads}
+	if len(created.Data.MusclesWorked) != len(wantMuscles) {
+		t.Fatalf("muscles worked %v, want %v", created.Data.MusclesWorked, wantMuscles)
+	}
+	for i, muscle := range wantMuscles {
+		if created.Data.MusclesWorked[i] != muscle {
+			t.Fatalf("muscles_worked[%d] %q, want %q", i, created.Data.MusclesWorked[i], muscle)
+		}
 	}
 	if created.Data.Exercises[0].TargetSets == nil || *created.Data.Exercises[0].TargetSets != 4 {
 		t.Fatalf("first target sets %v, want the submitted 4", created.Data.Exercises[0].TargetSets)

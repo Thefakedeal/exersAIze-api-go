@@ -108,8 +108,9 @@ func NewWorkoutExerciseResource(item WorkoutExercise) WorkoutExerciseResource {
 }
 
 // WorkoutResource is the documented API shape of a workout. exercise_count
-// appears only when WithCount("exercises") ran, while exercises and
-// required_equipment appear only when the relation was eager loaded.
+// appears only when WithCount("exercises") ran, while exercises,
+// required_equipment, and muscles_worked appear only when the relation was
+// eager loaded.
 type WorkoutResource struct {
 	UUID              uuid.UUID                 `json:"uuid"`
 	IsCustom          bool                      `json:"is_custom"`
@@ -121,6 +122,7 @@ type WorkoutResource struct {
 	Notes             *string                   `json:"notes"`
 	ExerciseCount     *int                      `json:"exercise_count,omitzero"`
 	RequiredEquipment []ExerciseEquipment       `json:"required_equipment,omitzero"`
+	MusclesWorked     []Muscle                  `json:"muscles_worked,omitzero"`
 	Exercises         []WorkoutExerciseResource `json:"exercises,omitzero"`
 	CreatedAt         time.Time                 `json:"created_at"`
 	UpdatedAt         time.Time                 `json:"updated_at"`
@@ -147,7 +149,19 @@ func NewWorkoutResource(workout Workout) WorkoutResource {
 	if workout.Exercises != nil {
 		res.Exercises = workoutExerciseResources(workout.Exercises)
 		res.RequiredEquipment = requiredEquipment(workout.Exercises)
+		res.MusclesWorked = musclesWorked(workout.Exercises)
 	}
+
+	return res
+}
+
+// NewWorkoutListResource is the list shape of a workout: the derived fields
+// without the embedded exercise list, which list responses never carry.
+// Exercises must be loaded so muscles_worked can be derived.
+func NewWorkoutListResource(workout Workout) WorkoutResource {
+	res := NewWorkoutResource(workout)
+	res.Exercises = nil
+	res.RequiredEquipment = nil
 
 	return res
 }
@@ -176,6 +190,30 @@ func requiredEquipment(items []WorkoutExercise) []ExerciseEquipment {
 
 	slices.SortFunc(out, func(a, b ExerciseEquipment) int {
 		return cmp.Compare(a.ID, b.ID)
+	})
+
+	return out
+}
+
+// musclesWorked is the union of every linked exercise's primary and secondary
+// muscles, sorted alphabetically so the list reads the same however the
+// exercises were ordered.
+func musclesWorked(items []WorkoutExercise) []Muscle {
+	seen := map[Muscle]bool{}
+	for _, item := range items {
+		seen[item.PrimaryMuscle] = true
+		for _, muscle := range secondaryMuscles(item.SecondaryMuscles) {
+			seen[Muscle(muscle)] = true
+		}
+	}
+
+	out := make([]Muscle, 0, len(seen))
+	for muscle := range seen {
+		out = append(out, muscle)
+	}
+
+	slices.SortFunc(out, func(a, b Muscle) int {
+		return cmp.Compare(string(a), string(b))
 	})
 
 	return out
